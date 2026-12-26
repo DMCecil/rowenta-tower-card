@@ -1,0 +1,6 @@
+{
+  "name": "Rowenta Tower Card",
+  "render_readme": true,
+  "filename": "rowenta-tower-card.js",
+  "homeassistant": "2024.8.0"
+}

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Rowenta Tower Card — demo</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; padding: 0; min-height: 100%; }
+  body {
+    background:
+      radial-gradient(900px 500px at 20% -10%, #123246 0%, transparent 60%),
+      radial-gradient(700px 400px at 100% 0%, #3a2a12 0%, transparent 55%),
+      #0b0f14;
+    font-family: "Roboto", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #e9ecf1;
+    padding: 22px 16px 60px;
+    box-sizing: border-box;
+  }
+  body.light {
+    background: linear-gradient(180deg, #eef1f5, #e3e8ef);
+    color: #10151c;
+    --primary-text-color: #10151c;
+    --secondary-text-color: #5d6673;
+    --ha-card-background: #ffffff;
+    --card-background-color: #ffffff;
+  }
+  .shell { max-width: 430px; margin: 0 auto; display: grid; gap: 14px; }
+  .toolbar { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .toolbar button {
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: inherit;
+    border-radius: 999px; padding: 7px 13px; font: 600 12px/1 inherit; cursor: pointer;
+  }
+  body.light .toolbar button { background: rgba(0,0,0,.05); border-color: rgba(0,0,0,.12); }
+  .log { font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; opacity: .55; white-space: pre-wrap; }
+  ha-card { display: block; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="toolbar">
+    <button id="toggle-power">power</button>
+    <button id="toggle-theme">theme</button>
+    <button id="cycle-mode">mode</button>
+    <button id="cycle-device">device</button>
+  </div>
+  <div id="card-host"></div>
+  <div class="log" id="log"></div>
+</div>
+<script>
+  // ── minimal HA look-alike stubs ───────────────────────────────────────────
+  if (!customElements.get('ha-card')) {
+    class HACard extends HTMLElement {
+      connectedCallback() { this.style.display = 'block'; }
+    }
+    customElements.define('ha-card', HACard);
+  }
+  if (!customElements.get('ha-icon')) {
+    const ICONS = /*__MDI_ICONS__*/{};
+    class HAIcon extends HTMLElement {
+      static get observedAttributes() { return ['icon']; }
+      constructor() { super(); this.attachShadow({ mode: 'open' }); }
+      attributeChangedCallback() { this._draw(); }
+      connectedCallback() { this._draw(); }
+      _draw() {
+        const key = (this.getAttribute('icon') || '').replace(/^mdi:/, '');
+        const d = ICONS[key] || 'M12 12h.01';
+        this.shadowRoot.innerHTML = `<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block" fill="currentColor"><path d="${d}"/></svg>`;
+        this.style.display = 'inline-flex';
+        this.style.width = 'var(--mdc-icon-size, 24px)';
+        this.style.height = 'var(--mdc-icon-size, 24px)';
+      }
+    }
+    customElements.define('ha-icon', HAIcon);
+  }
+</script>
+<script type="module">
+/*__CARD_BUNDLE__*/
+</script>
+<script type="module">
+  // ── fake Home Assistant state ─────────────────────────────────────────────
+  const now = () => new Date().toISOString();
+  const mk = (entity_id, state, attributes = {}) => ({
+    entity_id, state, attributes: { friendly_name: entity_id, ...attributes }, last_changed: now(), last_updated: now(),
+  });
+
+  const DEVICES = {
+    sala: 'bf2b09e2add6e5bbcf58ri',
+    seb: 'bf54a669434809a306vrat',
+  };
+
+  const base = {
+    sala: {
+      fan: 'fan.rowenta_sala_fan',
+      ids: {
+        fan: 'fan.rowenta_sala_fan', light: 'light.rowenta_sala_state_light',
+        setpoint: 'number.rowenta_sala_temperature_setpoint', swing: 'select.rowenta_sala_swing',
+        timer: 'select.rowenta_sala_countdown', timer_left: 'sensor.lounge_rowenta_sala_countdown_left',
+        pm25: 'sensor.rowenta_sala_particulate_matter', aq: 'sensor.rowenta_sala_air_quality',
+        temp: 'sensor.rowenta_sala_temperature_indoors', filter: 'sensor.lounge_rowenta_sala_filter_days',
+        fault: 'sensor.lounge_rowenta_sala_fault', actual: 'sensor.lounge_rowenta_sala_real_run_speed',
+        reset: 'switch.rowenta_sala_reset_filter_cartridge', alarm: 'sensor.lounge_rowenta_sala_filter_alarm',
+      },
+      name: 'Rowenta Sala', filterDays: 80,
+    },
+    seb: {
+      fan: 'fan.seb_eclipse_3n1_fan',
+      ids: {
+        fan: 'fan.seb_eclipse_3n1_fan', light: 'light.seb_eclipse_3n1_state_light',
+        setpoint: 'number.rowenta_eclipse_3in1_temperature_setpoint', swing: 'select.rowenta_eclipse_3in1_swing',
+        timer: 'select.rowenta_eclipse_3in1_countdown', timer_left: 'sensor.rowenta_eclipse_3in1_time_left',
+        pm25: 'sensor.rowenta_eclipse_3in1_particulate_matter', aq: 'sensor.rowenta_eclipse_3in1_air_quality',
+        temp: 'sensor.rowenta_eclipse_3in1_temperature', filter: 'sensor.rowenta_eclipse_3in1_filter_days_left',
+        fault: 'sensor.master_bedroom_seb_eclipse_3n1_fault', actual: 'sensor.rowenta_eclipse_3in1_real_run_speed',
+        reset: 'switch.rowenta_eclipse_3in1_reset_filter', alarm: 'sensor.master_bedroom_seb_eclipse_3n1_filter_alarm',
+      },
+      name: 'SEB Eclipse 3n1', filterDays: 64,
+    },
+  };
+
+  const DP = { fan: 1, pm25: 2, light: 8, reset: 11, temp: 12, filter: 16, timer: 18, timer_left: 19,
+               aq: 21, fault: 22, setpoint: 24, swing: 101, actual: 103, alarm: 104 };
+
+  const params = new URLSearchParams(location.search);
+  let device = params.get('device') === 'seb' ? 'seb' : 'sala';
+  let on = true;
+  let level = 6;
+  let setpoint = 23;
+  let indoor = 18.4;
+  let pm = 6;
+  let aq = 'great';
+  let mode = params.get('mode') === 'cool' ? 'manual_cool' : 'manual_warm';
+  let swing = '60';
+  let timer = '2 Hours';
+  let timerLeft = 2;
+  let led = false;
+  let filterDays = base[device].filterDays;
+  const events = [];
+
+  function build() {
+    const d = base[device];
+    const ids = d.ids;
+    const states = {};
+    states[ids.fan] = mk(ids.fan, on ? 'on' : 'off', {
+      friendly_name: `${d.name} Fan`, percentage: Math.floor((level * 100) / 12), percentage_step: 8.3333333,
+      supported_features: 49, preset_modes: null, preset_mode: null, icon: 'mdi:fan',
+    });
+    states[ids.light] = mk(ids.light, led ? 'on' : 'off', { friendly_name: `${d.name} State light`, supported_features: 4 });
+    states[ids.setpoint] = mk(ids.setpoint, String(setpoint), { min: 7, max: 35, step: 1, unit_of_measurement: 'ºC', device_class: 'temperature' });
+    states[ids.swing] = mk(ids.swing, swing, { options: ['30', '60', '90', 'cancel swing', 'swing'] });
+    states[ids.timer] = mk(ids.timer, timer, { options: ['10h','11h','12h','1 Hour','2 Hours','3 Hours','4 Hours','5 Hours','6 Hours','7h','8h','9h','cancel'] });
+    states[ids.timer_left] = mk(ids.timer_left, String(timerLeft));
+    states[ids.pm25] = mk(ids.pm25, String(pm), { unit_of_measurement: 'ug/m3', device_class: 'pm25' });
+    states[ids.aq] = mk(ids.aq, aq);
+    states[ids.temp] = mk(ids.temp, String(indoor), { unit_of_measurement: 'ºC', device_class: 'temperature' });
+    states[ids.filter] = mk(ids.filter, String(filterDays));
+    states[ids.fault] = mk(ids.fault, '0');
+    states[ids.actual] = mk(ids.actual, String(on ? level : 0));
+    states[ids.reset] = mk(ids.reset, 'off');
+    states[ids.alarm] = mk(ids.alarm, 'close_filter_alarm');
+
+    const entities = {};
+    for (const [role, eid] of Object.entries(ids)) {
+      entities[eid] = { entity_id: eid, device_id: d.fan, platform: 'localtuya',
+                        unique_id: `local_${DEVICES[device]}_${DP[role] || 1}` };
+    }
+    return { states, entities };
+  }
+
+  let state = build();
+
+  const hass = {
+    language: 'en',
+    states: state.states,
+    entities: state.entities,
+    services: {
+      localtuya: { set_dp: {} }, fan: { turn_on: {}, turn_off: {}, set_percentage: {} },
+      number: { set_value: {} }, select: { select_option: {} }, light: { turn_on: {}, turn_off: {} },
+      switch: { turn_on: {} },
+    },
+    callService(domain, service, data = {}) {
+      events.unshift(`${domain}.${service} ${JSON.stringify(data)}`);
+      document.getElementById('log').textContent = events.slice(0, 6).join('\n');
+      apply(domain, service, data);
+      return Promise.resolve();
+    },
+  };
+
+  function apply(domain, service, data) {
+    if (domain === 'fan' && service === 'turn_on') on = true;
+    if (domain === 'fan' && service === 'turn_off') on = false;
+    if (domain === 'fan' && service === 'set_percentage') level = Math.max(1, Math.floor((data.percentage * 12) / 100 + 0.999));
+    if (domain === 'number' && service === 'set_value') setpoint = Number(data.value);
+    if (domain === 'localtuya' && service === 'set_dp') mode = data.value['3'];
+    if (domain === 'select' && service === 'select_option') {
+      if (data.entity_id.includes('swing')) swing = data.option;
+      if (data.entity_id.includes('countdown')) { timer = data.option; timerLeft = parseInt(timer, 10) || 0; }
+    }
+    if (domain === 'light') led = service === 'turn_on';
+    if (domain === 'switch' && service === 'turn_on') { filterDays = base[device].filterDays; }
+    refresh();
+  }
+
+  const host = document.getElementById('card-host');
+  let card;
+
+  function refresh() {
+    const s = build();
+    state = s;
+    hass.states = s.states;
+    hass.entities = s.entities;
+    if (!card) {
+      card = document.createElement('rowenta-tower-card');
+      card.setConfig({ entity: base[device].fan, layout: { theme: 'glass', density: 'comfortable' } });
+      host.appendChild(card);
+    } else {
+      card.setConfig({ entity: base[device].fan, layout: { theme: 'glass', density: 'comfortable' } });
+    }
+    card.hass = hass;
+  }
+
+  document.getElementById('toggle-power').onclick = () => { on = !on; refresh(); };
+  document.getElementById('toggle-theme').onclick = () => { document.body.classList.toggle('light'); refresh(); };
+  document.getElementById('cycle-mode').onclick = () => {
+    // drive the card's own mode buttons so its optimistic state stays in sync
+    const btns = card.shadowRoot.querySelectorAll('.mode');
+    const wantCool = mode === 'manual_warm';
+    btns[wantCool ? 1 : 0].click();
+  };
+  document.getElementById('cycle-device').onclick = () => {
+    device = device === 'sala' ? 'seb' : 'sala';
+    filterDays = base[device].filterDays;
+    card.remove(); card = null;
+    refresh();
+  };
+
+  if (params.get('theme') === 'light') document.body.classList.add('light');
+  refresh();
+  if (params.get('mode') === 'cool') {
+    // let the card adopt the cool accent on first paint
+    setTimeout(() => {
+      const btns = card.shadowRoot.querySelectorAll('.mode');
+      if (btns[1]) btns[1].click();
+    }, 50);
+  }
+  window.__card = () => card;
+  window.__ready = true;
+</script>
+</body>
+</html>

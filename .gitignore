@@ -1,0 +1,4 @@
+node_modules/
+test/demo.html
+test/shot-*.png
+.DS_Store

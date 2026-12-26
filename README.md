@@ -1,0 +1,93 @@
+# Rowenta Tower Card
+
+A Lovelace card for the **Rowenta / SEB Eclipse 3in1 Connect** tower heater + fan + air purifier driven through
+[LocalTuya](https://github.com/rospogrigio/localtuya).
+
+One card, everything the appliance actually exposes: thermostat dial, heat/cool mode, 12 fan speeds, swing angle,
+timer, PM2.5 + air-quality reading, filter life with reset, state light, fault banner.
+
+![Rowenta Tower Card, dark theme](docs/screenshot-dark.png)
+
+<p align="center"><img src="docs/screenshot-light.png" width="330" alt="Rowenta Tower Card, light theme" /></p>
+
+## Install
+
+**Marketplace (recommended)**
+
+1. Marketplace → **Repositories** → **Add** → paste this repository URL, category *Dashboard resource*.
+2. Open **Rowenta Tower Card** → **Install**.
+3. Hard-refresh your dashboard (Ctrl/Cmd + Shift + R).
+
+**Manual**
+
+Copy `dist/rowenta-tower-card.js` to `/config/www/community/rowenta-tower-card/rowenta-tower-card.js` and add it as a
+Lovelace resource (module) — or install it as a *Dashboard resource* by hand.
+
+## Usage
+
+```yaml
+type: custom:rowenta-tower-card
+entity: fan.rowenta_sala_fan
+```
+
+That is all that is needed: the card finds the rest of the device's entities through the entity registry
+(same device, LocalTuya `local_<tuya_id>_<dp>` unique ids) and hides any control your unit does not expose.
+
+| Option | Default | Notes |
+| --- | --- | --- |
+| `entity` | — | **Required.** The fan entity of the unit (DP 1) |
+| `name` | fan's friendly name | Card title |
+| `kicker` | `Rowenta Eclipse 3in1` | Small uppercase line above the title |
+| `layout.theme` | `glass` | `glass` (translucent, glassmorphism) or `ha` (follow the frontend theme) |
+| `layout.density` | `comfortable` | `comfortable` or `compact` |
+| `language` | `auto` | `auto`, `en`, `pt` |
+| `filter_life` | `90` | Days of filter life used to draw the filter bar |
+| `entities` | — | Override any auto-detected entity id, e.g. `{ swing: select.whatever }` |
+| `mode_entity` | — | A `select` entity that exposes the current mode, if you have one |
+
+## What it reads
+
+| Role | DP | Entity |
+| --- | --- | --- |
+| Power / speed | 1 | `fan.*` (percentage → level 1–12) |
+| PM2.5 | 2 | `sensor.*` |
+| Mode | 3 | written with `localtuya.set_dp` (`manual_warm` / `manual_cool`) |
+| State light | 8 | `light.*` |
+| Filter reset | 11 | `switch.*` |
+| Indoor temperature | 12 | `sensor.*` |
+| Filter days left | 16 | `sensor.*` |
+| Timer | 18 | `select.*` |
+| Timer remaining | 19 | `sensor.*` |
+| Air quality | 21 | `sensor.*` |
+| Fault code | 22 | `sensor.*` |
+| Temperature setpoint | 24 | `number.*` |
+| Swing | 101 | `select.*` (`30` / `60` / `90` / `swing`) |
+| Fan speed level | 102 | `number.*` |
+| Actual run speed | 103 | `sensor.*` |
+| Filter alarm | 104 | `sensor.*` |
+
+### Notes
+
+- **Power** goes through the `fan` entity (DP 1). Do not use the DP 3 switch entity for on/off: it writes a boolean
+  into the mode enum.
+- **Mode** is sent with `localtuya.set_dp` (`{"3": "manual_warm"}` or `{"3": "manual_cool"}`), because that DP is not
+  readable as an entity. The card therefore remembers the last commanded mode per device (browser storage). If you
+  later expose DP 3 as a `select` entity, point `mode_entity` at it and the card shows the real state.
+- **Speed** uses `fan.set_percentage`; the card converts the 12 levels to the exact percentage LocalTuya expects.
+- **Filter reset** asks for a second tap before it writes.
+
+## Development
+
+```bash
+npm install
+npm run build          # -> dist/rowenta-tower-card.js
+npm run watch          # rebuild on change
+python3 test/build_demo.py   # -> test/demo.html (mock hass, opens in any browser)
+```
+
+`test/demo.html` is a self-contained mock of the card (fake `hass`, no Home Assistant required) used for the
+screenshots in this repository.
+
+## Licence
+
+MIT

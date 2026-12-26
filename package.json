@@ -1,0 +1,18 @@
+{
+  "name": "rowenta-tower-card",
+  "version": "1.0.0",
+  "description": "Lovelace card for Rowenta / SEB Eclipse 3in1 tower heaters with air purifier (LocalTuya).",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch"
+  },
+  "dependencies": {
+    "lit": "^3.3.0"
+  },
+  "devDependencies": {
+    "@mdi/js": "^7.4.47",
+    "esbuild": "^0.28.0"
+  }
+}
