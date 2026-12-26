@@ -136,27 +136,132 @@ export function pickLanguage(hass, configured) {
   return LANGS[lang.startsWith('pt') ? 'pt' : 'en'];
 }
 
-/** Resolve every Rowenta/SEB entity from the device the fan entity belongs to. */
-export function discoverEntities(hass, fanEntityId, overrides = {}) {
-  const roles = {};
-  const reg = hass?.entities?.[fanEntityId];
-  const deviceId = reg?.device_id;
-  const uid = reg?.unique_id || '';
-  const match = /^local_(.+)_(\d+)$/.exec(uid);
-  const tuyaId = match ? match[1] : null;
+/* ── entity registry access ─────────────────────────────────────────────────
+ * `hass.entities` in the frontend is the *display* registry: it carries no
+ * `unique_id`, so the DP ids are not available from it. The full registry
+ * (`config/entity_registry/list`) needs admin, so it is fetched best-effort;
+ * everything still resolves through state/attribute heuristics without it.
+ */
+const REGISTRY = { promise: null, data: null, at: 0 };
+const REGISTRY_TTL = 5 * 60 * 1000;
 
-  if (deviceId && hass?.entities) {
-    for (const [eid, entry] of Object.entries(hass.entities)) {
-      if (entry.device_id !== deviceId) continue;
-      if (!hass.states?.[eid]) continue;
-      const dpMatch = /_(\d+)$/.exec(entry.unique_id || '');
-      if (!dpMatch) continue;
-      const dp = Number(dpMatch[1]);
-      for (const [role, dps] of Object.entries(DP_ROLES)) {
-        if (roles[role]) continue;
-        if (dps.includes(dp)) roles[role] = eid;
+export function cachedRegistry() {
+  if (REGISTRY.data && Date.now() - REGISTRY.at < REGISTRY_TTL) return REGISTRY.data;
+  return null;
+}
+
+export function loadRegistry(hass) {
+  if (!hass?.callWS) return Promise.resolve(cachedRegistry());
+  const cached = cachedRegistry();
+  if (cached) return Promise.resolve(cached);
+  if (REGISTRY.promise) return REGISTRY.promise;
+  REGISTRY.promise = hass
+    .callWS({ type: 'config/entity_registry/list' })
+    .then((list) => {
+      REGISTRY.data = list;
+      REGISTRY.at = Date.now();
+      REGISTRY.promise = null;
+      return list;
+    })
+    .catch(() => {
+      REGISTRY.promise = null;
+      return null;
+    });
+  return REGISTRY.promise;
+}
+
+const AQ_WORDS = ['great', 'good', 'moderate', 'poor', 'bad', 'very_bad', 'excellent', 'severe', 'unhealthy'];
+
+/** Roles derivable from states alone, for when the registry cannot be read. */
+function heuristicRoles(hass, deviceId, fanEntityId) {
+  const roles = {};
+  const ids = Object.entries(hass?.entities || {})
+    .filter(([, e]) => e.device_id === deviceId)
+    .map(([eid]) => eid)
+    .filter((eid) => hass.states?.[eid]);
+  const st = (eid) => hass.states[eid];
+  const attr = (eid) => st(eid).attributes || {};
+  const name = (eid) => `${eid} ${attr(eid).friendly_name || ''}`.toLowerCase();
+
+  for (const eid of ids) {
+    if (eid === fanEntityId) continue;
+    const domain = eid.split('.')[0];
+    const a = attr(eid);
+    if (domain === 'light') {
+      if (!roles.led) roles.led = eid;
+    } else if (domain === 'number') {
+      if (a.device_class === 'temperature' || (a.unit_of_measurement || '').includes('C')) {
+        if (!roles.setpoint) roles.setpoint = eid;
+      } else if (!roles.speed) {
+        roles.speed = eid;
+      }
+    } else if (domain === 'select') {
+      const options = (a.options || []).map((o) => String(o).toLowerCase());
+      if (options.some((o) => o.includes('swing'))) {
+        if (!roles.swing) roles.swing = eid;
+      } else if (options.some((o) => o === 'cancel' || /hour|^\d+h$/.test(o))) {
+        if (!roles.timer) roles.timer = eid;
+      }
+    } else if (domain === 'switch') {
+      if (/reset|filter|filtro/.test(name(eid)) && !roles.filter_reset) roles.filter_reset = eid;
+    } else if (domain === 'sensor') {
+      if (a.device_class === 'pm25') {
+        if (!roles.pm25) roles.pm25 = eid;
+      } else if (a.device_class === 'temperature') {
+        if (!roles.temperature) roles.temperature = eid;
+      } else if (/alarm|alarme/.test(name(eid))) {
+        if (!roles.filter_alarm) roles.filter_alarm = eid;
+      } else if (/fault|falha|avaria/.test(name(eid))) {
+        if (!roles.fault) roles.fault = eid;
+      } else if (/filter|filtro/.test(name(eid))) {
+        if (!roles.filter_days) roles.filter_days = eid;
+      } else if (/countdown|time_left|timer/.test(name(eid))) {
+        if (!roles.timer_left) roles.timer_left = eid;
+      } else if (/run_speed|real/.test(name(eid))) {
+        if (!roles.real_speed) roles.real_speed = eid;
+      } else if (!a.unit_of_measurement && AQ_WORDS.includes(String(st(eid).state).toLowerCase())) {
+        if (!roles.air_quality) roles.air_quality = eid;
       }
     }
+  }
+  return roles;
+}
+
+/**
+ * Resolve every Rowenta/SEB entity of the unit the fan entity belongs to.
+ * `registry` is the optional full entity registry (array) for exact DP mapping.
+ */
+export function discoverEntities(hass, fanEntityId, overrides = {}, registry = null) {
+  const roles = {};
+  const displayEntry = hass?.entities?.[fanEntityId];
+  const regEntry = Array.isArray(registry) ? registry.find((e) => e.entity_id === fanEntityId) : null;
+  const deviceId = regEntry?.device_id || displayEntry?.device_id;
+  const siblings = Array.isArray(registry)
+    ? registry.filter((e) => e.device_id === deviceId && hass?.states?.[e.entity_id])
+    : [];
+
+  const identifiers = hass?.devices?.[deviceId]?.identifiers || [];
+  const tuyaIdent = identifiers
+    .map((i) => (Array.isArray(i) ? i[1] : i))
+    .find((v) => typeof v === 'string' && /^local_.+/.test(v));
+  let tuyaId = tuyaIdent ? tuyaIdent.replace(/^local_/, '') : null;
+
+  for (const entry of siblings) {
+    const dpMatch = /_(\d+)$/.exec(entry.unique_id || '');
+    if (!dpMatch) continue;
+    const dp = Number(dpMatch[1]);
+    for (const [role, dps] of Object.entries(DP_ROLES)) {
+      if (roles[role]) continue;
+      if (dps.includes(dp)) roles[role] = entry.entity_id;
+    }
+  }
+  if (!tuyaId) {
+    const withUid = siblings.find((e) => /^local_(.+)_\d+$/.test(e.unique_id || ''));
+    if (withUid) tuyaId = /^local_(.+)_\d+$/.exec(withUid.unique_id)[1];
+  }
+
+  for (const [role, eid] of Object.entries(heuristicRoles(hass, deviceId, fanEntityId))) {
+    if (!roles[role]) roles[role] = eid;
   }
 
   for (const [role, value] of Object.entries(overrides || {})) {
@@ -167,11 +272,6 @@ export function discoverEntities(hass, fanEntityId, overrides = {}) {
 
   roles.fan = fanEntityId;
   return { roles, tuyaId, deviceId };
-}
-
-export function dpOf(hass, entityId) {
-  const m = /_(\d+)$/.exec(hass?.entities?.[entityId]?.unique_id || '');
-  return m ? Number(m[1]) : null;
 }
 
 export function isNumericState(state) {

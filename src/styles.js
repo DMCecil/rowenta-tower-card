@@ -180,14 +180,14 @@ export const styles = css`
   }
 
   :host([off]) .seg.on.here {
-    background: color-mix(in srgb, var(--rtc-text) 42%, transparent);
+    background: color-mix(in srgb, var(--rtc-text) 30%, transparent);
     box-shadow: none;
   }
 
   :host([off]) .mode.active {
-    border-color: var(--rtc-hairline);
-    background: var(--rtc-surface);
-    color: color-mix(in srgb, var(--rtc-text) 78%, transparent);
+    border-color: var(--rtc-soft-line);
+    background: var(--rtc-soft);
+    color: color-mix(in srgb, var(--rtc-text) 74%, transparent);
   }
 
   .dial .tick {

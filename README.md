@@ -66,6 +66,14 @@ That is all that is needed: the card finds the rest of the device's entities thr
 | Actual run speed | 103 | `sensor.*` |
 | Filter alarm | 104 | `sensor.*` |
 
+### How entities are found
+
+`hass.entities` in the frontend is the *display* registry and carries no `unique_id`, so the card asks for the full
+entity registry (`config/entity_registry/list`, admin-only, cached 5 min) to map the LocalTuya DP ids exactly, and
+falls back to state/attribute heuristics (device_class, select options, entity names) for non-admin viewers. The
+LocalTuya device identifier `["localtuya", "local_<tuya_id>"]` is read from `hass.devices`, which is available to
+everyone, so the mode control keeps working without admin. `entities:` overrides both paths.
+
 ### Notes
 
 - **Power** goes through the `fan` entity (DP 1). Do not use the DP 3 switch entity for on/off: it writes a boolean

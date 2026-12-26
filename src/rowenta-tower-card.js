@@ -3,7 +3,9 @@ import { styles } from './styles.js';
 import {
   CARD_NAME,
   CARD_TAG,
+  cachedRegistry,
   discoverEntities,
+  loadRegistry,
   isNumericState,
   parseHourOption,
   pickLanguage,
@@ -101,10 +103,13 @@ class RowentaTowerCard extends LitElement {
     const hass = this._hass;
     if (!hass) return;
     const entity = this._config.entity;
-    if (this._entitiesRef === hass.entities && this._resolvedFor === entity) return;
+    const registry = this._registry || cachedRegistry();
+    if (this._entitiesRef === hass.entities && this._resolvedFor === entity && this._registryRef === registry) return;
     this._entitiesRef = hass.entities;
     this._resolvedFor = entity;
-    const { roles, tuyaId } = discoverEntities(hass, entity, this._config.entities);
+    this._registryRef = registry;
+    if (!registry) this._loadRegistry();
+    const { roles, tuyaId } = discoverEntities(hass, entity, this._config.entities, registry);
     if (this._config.mode_entity && hass.states[this._config.mode_entity]) {
       roles.mode = this._config.mode_entity;
     }
@@ -119,6 +124,23 @@ class RowentaTowerCard extends LitElement {
         /* private mode: keep default */
       }
     }
+  }
+
+  _loadRegistry() {
+    if (this._registryPending) return;
+    this._registryPending = true;
+    loadRegistry(this._hass)
+      .then((list) => {
+        this._registryPending = false;
+        if (list && this._registry !== list) {
+          this._registry = list;
+          this._registryRef = undefined;
+          this.requestUpdate();
+        }
+      })
+      .catch(() => {
+        this._registryPending = false;
+      });
   }
 
   get _t() {

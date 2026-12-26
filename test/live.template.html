@@ -61,6 +61,7 @@
     language: 'en',
     states: SNAP.states,
     entities: SNAP.entities,
+    devices: SNAP.devices,
     services,
     callService(domain, service, data) { calls.push(`${domain}.${service} ${JSON.stringify(data)}`); console.log(calls[calls.length - 1]); return Promise.resolve(); },
   };
@@ -68,7 +69,7 @@
   let compact = false;
   const cards = [];
   function mount() {
-    Object.entries(SNAP.devices).forEach(([devId, fanId], i) => {
+    Object.entries(SNAP.fans).forEach(([devId, fanId], i) => {
       const host = document.getElementById(`host${i + 1}`);
       host.innerHTML = '';
       const card = document.createElement('rowenta-tower-card');
