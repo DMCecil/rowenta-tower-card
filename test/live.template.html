@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Rowenta Tower Card — real HA snapshot</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #0b0f14; font-family: "Roboto", system-ui, sans-serif; color: #e9ecf1; padding: 20px 14px 50px; }
+  body.light { background: #eef1f5; color: #10151c; --primary-text-color: #10151c; --secondary-text-color: #5d6673;
+               --ha-card-background: #fff; --card-background-color: #fff; }
+  .shell { max-width: 420px; margin: 0 auto; display: grid; gap: 16px; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; }
+  .bar button { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16); color: inherit;
+                border-radius: 999px; padding: 6px 12px; font: 600 12px/1 inherit; cursor: pointer; }
+  ha-card { display: block; }
+  .cap { font-size: 11px; opacity: .5; letter-spacing: .08em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="bar">
+    <button id="theme">theme</button>
+    <button id="compact">density</button>
+  </div>
+  <div class="cap" id="cap1"></div>
+  <div id="host1"></div>
+  <div class="cap" id="cap2"></div>
+  <div id="host2"></div>
+</div>
+<script>
+  if (!customElements.get('ha-card')) customElements.define('ha-card', class extends HTMLElement {});
+  if (!customElements.get('ha-icon')) {
+    class HAIcon extends HTMLElement {
+      constructor() { super(); this.attachShadow({ mode: 'open' }); }
+      static get observedAttributes() { return ['icon']; }
+      attributeChangedCallback() { this._d(); }
+      connectedCallback() { this._d(); }
+      _d() {
+        this.shadowRoot.innerHTML = '<svg viewBox="0 0 24 24" style="width:100%;height:100%" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>';
+        this.style.display = 'inline-flex';
+        this.style.width = 'var(--mdc-icon-size, 20px)';
+        this.style.height = 'var(--mdc-icon-size, 20px)';
+      }
+    }
+    customElements.define('ha-icon', HAIcon);
+  }
+</script>
+<script type="module">
+/*__CARD_BUNDLE__*/
+</script>
+<script type="module">
+  const SNAP = /*__SNAPSHOT__*/null;
+
+  const services = {
+    localtuya: { set_dp: {} }, fan: { turn_on: {}, turn_off: {}, set_percentage: {} },
+    number: { set_value: {} }, select: { select_option: {} }, light: { turn_on: {}, turn_off: {} },
+    switch: { turn_on: {} },
+  };
+  const calls = [];
+  const hass = {
+    language: 'en',
+    states: SNAP.states,
+    entities: SNAP.entities,
+    services,
+    callService(domain, service, data) { calls.push(`${domain}.${service} ${JSON.stringify(data)}`); console.log(calls[calls.length - 1]); return Promise.resolve(); },
+  };
+
+  let compact = false;
+  const cards = [];
+  function mount() {
+    Object.entries(SNAP.devices).forEach(([devId, fanId], i) => {
+      const host = document.getElementById(`host${i + 1}`);
+      host.innerHTML = '';
+      const card = document.createElement('rowenta-tower-card');
+      card.setConfig({ entity: fanId, layout: { theme: 'glass', density: compact ? 'compact' : 'comfortable' } });
+      host.appendChild(card);
+      card.hass = hass;
+      cards[i] = card;
+      document.getElementById(`cap${i + 1}`).textContent = `${fanId} — real state from Black Apple`;
+    });
+  }
+  document.getElementById('theme').onclick = () => document.body.classList.toggle('light');
+  document.getElementById('compact').onclick = () => { compact = !compact; mount(); };
+  mount();
+  window.__cards = cards;
+  window.__calls = calls;
+</script>
+</body>
+</html>

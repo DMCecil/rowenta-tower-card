@@ -169,6 +169,27 @@ export const styles = css`
     transition: stroke-dasharray 0.55s cubic-bezier(0.22, 0.8, 0.25, 1);
   }
 
+  :host([off]) .dial .progress {
+    filter: none;
+    opacity: 0.85;
+  }
+
+  :host([off]) .seg.on {
+    background: color-mix(in srgb, var(--rtc-text) 30%, transparent);
+    box-shadow: none;
+  }
+
+  :host([off]) .seg.on.here {
+    background: color-mix(in srgb, var(--rtc-text) 42%, transparent);
+    box-shadow: none;
+  }
+
+  :host([off]) .mode.active {
+    border-color: var(--rtc-hairline);
+    background: var(--rtc-surface);
+    color: color-mix(in srgb, var(--rtc-text) 78%, transparent);
+  }
+
   .dial .tick {
     fill: color-mix(in srgb, var(--rtc-text) 22%, transparent);
   }

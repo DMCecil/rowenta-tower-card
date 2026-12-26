@@ -123,7 +123,7 @@
 
   const params = new URLSearchParams(location.search);
   let device = params.get('device') === 'seb' ? 'seb' : 'sala';
-  let on = true;
+  let on = params.get('power') !== 'off';
   let level = 6;
   let setpoint = 23;
   let indoor = 18.4;
