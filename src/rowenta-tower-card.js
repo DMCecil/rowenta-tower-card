@@ -779,7 +779,7 @@ if (!window.customCards.some((c) => c.type === CARD_TAG)) {
     name: CARD_NAME,
     preview: true,
     description: 'Tower heater / fan / purifier card for the Rowenta & SEB Eclipse 3in1 (LocalTuya).',
-    documentationURL: 'https://github.com/duartececilio/rowenta-tower-card',
+    documentationURL: 'https://github.com/DMCecil/rowenta-tower-card',
   });
 }
 

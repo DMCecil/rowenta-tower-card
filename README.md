@@ -14,9 +14,13 @@ timer, PM2.5 + air-quality reading, filter life with reset, state light, fault b
 
 **Marketplace (recommended)**
 
-1. Marketplace → **Repositories** → **Add** → paste this repository URL, category *Dashboard resource*.
+1. Marketplace → **Repositories** → **Add** → `https://github.com/DMCecil/rowenta-tower-card`, category
+   *Dashboard resource* (plugin).
 2. Open **Rowenta Tower Card** → **Install**.
 3. Hard-refresh your dashboard (Ctrl/Cmd + Shift + R).
+
+Releases ship `rowenta-tower-card.js` (and `rowenta-tower-card.zip` for the dashboard-resource archive path) so the
+Marketplace installs the bundle straight from GitHub.
 
 **Manual**
 
