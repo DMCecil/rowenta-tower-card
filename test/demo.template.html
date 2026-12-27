@@ -189,7 +189,8 @@
   function apply(domain, service, data) {
     if (domain === 'fan' && service === 'turn_on') on = true;
     if (domain === 'fan' && service === 'turn_off') on = false;
-    if (domain === 'fan' && service === 'set_percentage') level = Math.max(1, Math.floor((data.percentage * 12) / 100 + 0.999));
+    // localtuya's fan.set_percentage powers the unit on first, then applies the speed
+    if (domain === 'fan' && service === 'set_percentage') { on = true; level = Math.max(1, Math.floor((data.percentage * 12) / 100 + 0.999)); }
     if (domain === 'number' && service === 'set_value') setpoint = Number(data.value);
     if (domain === 'localtuya' && service === 'set_dp') mode = data.value['3'];
     if (domain === 'select' && service === 'select_option') {

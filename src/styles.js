@@ -174,13 +174,17 @@ export const styles = css`
     opacity: 0.85;
   }
 
+  :host([off]) .seg {
+    background: color-mix(in srgb, var(--rtc-text) 13%, transparent);
+  }
+
   :host([off]) .seg.on {
-    background: color-mix(in srgb, var(--rtc-text) 30%, transparent);
+    background: color-mix(in srgb, var(--rtc-text) 42%, transparent);
     box-shadow: none;
   }
 
   :host([off]) .seg.on.here {
-    background: color-mix(in srgb, var(--rtc-text) 30%, transparent);
+    background: color-mix(in srgb, var(--rtc-text) 42%, transparent);
     box-shadow: none;
   }
 
@@ -455,6 +459,13 @@ export const styles = css`
 
   .segs:focus-visible .seg {
     box-shadow: inset 0 0 0 1px var(--rtc-muted);
+  }
+
+  .ticks .hint {
+    text-transform: none;
+    letter-spacing: 0.02em;
+    font-weight: 600;
+    opacity: 0.8;
   }
 
   .ticks {

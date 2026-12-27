@@ -27,6 +27,7 @@ class RowentaTowerCard extends LitElement {
     _panel: { state: true },
     _confirmReset: { state: true },
     _resetDone: { state: true },
+    _pendingSpeed: { state: true },
   };
 
   constructor() {
@@ -41,6 +42,8 @@ class RowentaTowerCard extends LitElement {
     this._panel = null;
     this._confirmReset = false;
     this._resetDone = false;
+    this._pendingSpeed = null;
+    this._speedTimer = null;
     this._resetTimer = null;
   }
 
@@ -95,6 +98,7 @@ class RowentaTowerCard extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     if (this._resetTimer) clearTimeout(this._resetTimer);
+    if (this._speedTimer) clearTimeout(this._speedTimer);
   }
 
   /* ── entity discovery ──────────────────────────────────── */
@@ -187,10 +191,19 @@ class RowentaTowerCard extends LitElement {
 
   _setSpeed(level) {
     const fan = this._state('fan');
-    if (!fan || fan.state !== 'on') return;
+    if (!fan) return;
     const speedCount = this._speedCount(fan);
     const lvl = clamp(Math.round(level), 1, speedCount);
     const percentage = Math.floor((lvl * 100) / speedCount);
+    // The unit ignores DP 102 while it is off, so LocalTuya's fan.set_percentage
+    // turns it on and then applies the speed. Show the new level straight away.
+    this._pendingSpeed = lvl;
+    if (this._speedTimer) clearTimeout(this._speedTimer);
+    this._speedTimer = setTimeout(() => {
+      this._pendingSpeed = null;
+      this._speedTimer = null;
+      this.requestUpdate();
+    }, 8000);
     this._call('fan', 'set_percentage', { entity_id: this._roles.fan, percentage });
   }
 
@@ -309,7 +322,13 @@ class RowentaTowerCard extends LitElement {
     const isOn = fan.state === 'on';
     const speedCount = this._speedCount(fan);
     const percentage = Number(fan.attributes?.percentage);
-    const level = Number.isFinite(percentage) ? Math.round(percentage / (100 / speedCount)) : null;
+    const reportedLevel = Number.isFinite(percentage) ? Math.round(percentage / (100 / speedCount)) : null;
+    if (this._pendingSpeed !== null && reportedLevel === this._pendingSpeed) {
+      this._pendingSpeed = null;
+      if (this._speedTimer) clearTimeout(this._speedTimer);
+      this._speedTimer = null;
+    }
+    const level = this._pendingSpeed ?? reportedLevel;
 
     const setpointState = this._state('setpoint');
     const spMin = Number(setpointState?.attributes?.min ?? 7);
@@ -513,7 +532,9 @@ class RowentaTowerCard extends LitElement {
           aria-valuemin="1"
           aria-valuemax=${speedCount}
           aria-valuenow=${level ?? 0}
-          aria-disabled=${isOn ? 'false' : 'true'}
+          aria-valuetext=${level ? `${level} / ${speedCount}` : ''}
+          aria-disabled="false"
+          title=${isOn ? '' : t.speed_hint}
           @keydown=${(ev) => this._segKey(ev, level ?? 1, speedCount)}
         >
           ${segments.map(
@@ -522,12 +543,16 @@ class RowentaTowerCard extends LitElement {
               return html`<div
                 class="seg ${lit ? 'on' : ''} ${level === n ? 'here' : ''}"
                 data-level=${n}
-                @pointerdown=${(ev) => this._segPointer(ev, speedCount, isOn)}
+                @pointerdown=${(ev) => this._segPointer(ev, speedCount)}
               ></div>`;
             },
           )}
         </div>
-        <div class="ticks"><span>1</span><span>${speedCount}</span></div>
+        <div class="ticks">
+          <span>1</span>
+          ${isOn || this._pendingSpeed !== null ? nothing : html`<span class="hint">${t.speed_hint}</span>`}
+          <span>${speedCount}</span>
+        </div>
       </section>
     `;
   }
@@ -547,18 +572,24 @@ class RowentaTowerCard extends LitElement {
     return best;
   }
 
-  _segPointer(ev, speedCount, isOn) {
-    if (!isOn) return;
+  _segPointer(ev, speedCount) {
     ev.preventDefault();
     const container = ev.currentTarget.parentElement || ev.currentTarget;
-    const move = (e) => this._setSpeed(this._levelFromPointer(e.clientX, container));
+    let last = 0;
+    const send = (clientX) => {
+      const lvl = this._levelFromPointer(clientX, container);
+      if (lvl === last) return;
+      last = lvl;
+      this._setSpeed(lvl);
+    };
+    const move = (e) => send(e.clientX);
     const up = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
-    this._setSpeed(this._levelFromPointer(ev.clientX, container));
+    send(ev.clientX);
   }
 
   _segKey(ev, level, speedCount) {

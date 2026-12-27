@@ -81,7 +81,10 @@ everyone, so the mode control keeps working without admin. `entities:` overrides
 - **Mode** is sent with `localtuya.set_dp` (`{"3": "manual_warm"}` or `{"3": "manual_cool"}`), because that DP is not
   readable as an entity. The card therefore remembers the last commanded mode per device (browser storage). If you
   later expose DP 3 as a `select` entity, point `mode_entity` at it and the card shows the real state.
-- **Speed** uses `fan.set_percentage`; the card converts the 12 levels to the exact percentage LocalTuya expects.
+- **Speed** uses `fan.set_percentage`; the card converts the 12 levels to the exact percentage LocalTuya expects
+  (`floor(level * 100 / 12)`). The bars stay editable while the unit is off — the appliance ignores DP 102 until it is
+  powered, so LocalTuya turns it on and then applies the level. That is why the panel shows a soft "tap to power on"
+  hint while off.
 - **Filter reset** asks for a second tap before it writes.
 
 ## Development
