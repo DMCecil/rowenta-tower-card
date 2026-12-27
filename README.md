@@ -27,6 +27,16 @@ Marketplace installs the bundle straight from GitHub.
 Copy `dist/rowenta-tower-card.js` to `/config/www/community/rowenta-tower-card/rowenta-tower-card.js` and add it as a
 Lovelace resource (module) — or install it as a *Dashboard resource* by hand.
 
+## Requirements
+
+- The unit has to be added through **[LocalTuya](https://github.com/rospogrigio/localtuya)** (as in the original
+  Rowenta / SEB Eclipse 3in1 setup: `fan`, `number`, `select`, `sensor`, `light`, `switch` entities and the
+  `localtuya.set_dp` service).
+- The official **Tuya (cloud) integration is not supported.** Home Assistant maps this appliance to the Tuya `kj`
+  category, which exposes a fan, the countdown select, the backlight light and a handful of sensors — but no heat/cool
+  mode, no setpoint, no swing and no filter reset, and that integration has no way to write a raw DP. Pointing the
+  card at a cloud-integration fan would show a dial without a setpoint, no mode buttons and no swing tile.
+
 ## Usage
 
 ```yaml
