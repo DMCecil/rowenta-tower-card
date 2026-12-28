@@ -94,6 +94,7 @@
       fan: 'fan.rowenta_sala_fan',
       ids: {
         fan: 'fan.rowenta_sala_fan', light: 'light.rowenta_sala_state_light',
+        mode: 'select.rowenta_sala_mode',
         setpoint: 'number.rowenta_sala_temperature_setpoint', swing: 'select.rowenta_sala_swing',
         timer: 'select.rowenta_sala_countdown', timer_left: 'sensor.lounge_rowenta_sala_countdown_left',
         pm25: 'sensor.rowenta_sala_particulate_matter', aq: 'sensor.rowenta_sala_air_quality',
@@ -107,6 +108,7 @@
       fan: 'fan.seb_eclipse_3n1_fan',
       ids: {
         fan: 'fan.seb_eclipse_3n1_fan', light: 'light.seb_eclipse_3n1_state_light',
+        mode: 'select.rowenta_eclipse_3in1_mode',
         setpoint: 'number.rowenta_eclipse_3in1_temperature_setpoint', swing: 'select.rowenta_eclipse_3in1_swing',
         timer: 'select.rowenta_eclipse_3in1_countdown', timer_left: 'sensor.rowenta_eclipse_3in1_time_left',
         pm25: 'sensor.rowenta_eclipse_3in1_particulate_matter', aq: 'sensor.rowenta_eclipse_3in1_air_quality',
@@ -118,8 +120,12 @@
     },
   };
 
-  const DP = { fan: 1, pm25: 2, light: 8, reset: 11, temp: 12, filter: 16, timer: 18, timer_left: 19,
+  const DP = { fan: 1, pm25: 2, mode: 3, light: 8, reset: 11, temp: 12, filter: 16, timer: 18, timer_left: 19,
                aq: 21, fault: 22, setpoint: 24, swing: 101, actual: 103, alarm: 104 };
+  const MODES = ['manual_warm', 'day_warm', 'night_warm', 'manual_cool', 'day_cool', 'night_cool'];
+  const MODE_LABELS = { manual_warm: 'Warm (manual)', day_warm: 'Warm (comfort)', night_warm: 'Warm (silent)',
+                        manual_cool: 'Cool (manual)', day_cool: 'Cool (smart)', night_cool: 'Cool (sleep)' };
+  const SWING_OPTIONS = ['Off', '30°', '60°', '90°'];
 
   const params = new URLSearchParams(location.search);
   let device = params.get('device') === 'seb' ? 'seb' : 'sala';
@@ -130,7 +136,7 @@
   let pm = 6;
   let aq = 'great';
   let mode = params.get('mode') === 'cool' ? 'manual_cool' : 'manual_warm';
-  let swing = '60';
+  let swing = '30°';
   let timer = '2 Hours';
   let timerLeft = 2;
   let led = false;
@@ -147,7 +153,8 @@
     });
     states[ids.light] = mk(ids.light, led ? 'on' : 'off', { friendly_name: `${d.name} State light`, supported_features: 4 });
     states[ids.setpoint] = mk(ids.setpoint, String(setpoint), { min: 7, max: 35, step: 1, unit_of_measurement: 'ºC', device_class: 'temperature' });
-    states[ids.swing] = mk(ids.swing, swing, { options: ['30', '60', '90', 'cancel swing', 'swing'] });
+    states[ids.swing] = mk(ids.swing, swing, { options: SWING_OPTIONS });
+    states[ids.mode] = mk(ids.mode, MODE_LABELS[mode], { options: MODES.map((m) => MODE_LABELS[m]) });
     states[ids.timer] = mk(ids.timer, timer, { options: ['10h','11h','12h','1 Hour','2 Hours','3 Hours','4 Hours','5 Hours','6 Hours','7h','8h','9h','cancel'] });
     states[ids.timer_left] = mk(ids.timer_left, String(timerLeft));
     states[ids.pm25] = mk(ids.pm25, String(pm), { unit_of_measurement: 'ug/m3', device_class: 'pm25' });
@@ -195,6 +202,7 @@
     if (domain === 'localtuya' && service === 'set_dp') mode = data.value['3'];
     if (domain === 'select' && service === 'select_option') {
       if (data.entity_id.includes('swing')) swing = data.option;
+      if (data.entity_id.includes('mode')) mode = MODES.find((m) => MODE_LABELS[m] === data.option) || mode;
       if (data.entity_id.includes('countdown')) { timer = data.option; timerLeft = parseInt(timer, 10) || 0; }
     }
     if (domain === 'light') led = service === 'turn_on';
@@ -223,10 +231,9 @@
   document.getElementById('toggle-power').onclick = () => { on = !on; refresh(); };
   document.getElementById('toggle-theme').onclick = () => { document.body.classList.toggle('light'); refresh(); };
   document.getElementById('cycle-mode').onclick = () => {
-    // drive the card's own mode buttons so its optimistic state stays in sync
-    const btns = card.shadowRoot.querySelectorAll('.mode');
-    const wantCool = mode === 'manual_warm';
-    btns[wantCool ? 1 : 0].click();
+    // walk the card through the six real modes (2 manual tiles + 4 automatic chips)
+    mode = MODES[(MODES.indexOf(mode) + 1) % MODES.length];
+    refresh();
   };
   document.getElementById('cycle-device').onclick = () => {
     device = device === 'sala' ? 'seb' : 'sala';

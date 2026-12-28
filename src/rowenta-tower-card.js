@@ -3,10 +3,14 @@ import { styles } from './styles.js';
 import {
   CARD_NAME,
   CARD_TAG,
+  MODE_DEFS,
+  aqTone,
   cachedRegistry,
+  classifyMode,
   discoverEntities,
-  loadRegistry,
+  faultLabels,
   isNumericState,
+  loadRegistry,
   parseHourOption,
   pickLanguage,
   pmLevel,
@@ -192,6 +196,8 @@ class RowentaTowerCard extends LitElement {
   _setSpeed(level) {
     const fan = this._state('fan');
     if (!fan) return;
+    const def = MODE_DEFS[this._modeKey()] || { warm: true, manual: true };
+    if (!(def.manual && !def.warm)) return; // DP 102 is only writable in "Cool (manual)" 
     const speedCount = this._speedCount(fan);
     const lvl = clamp(Math.round(level), 1, speedCount);
     const percentage = Math.floor((lvl * 100) / speedCount);
@@ -207,20 +213,24 @@ class RowentaTowerCard extends LitElement {
     this._call('fan', 'set_percentage', { entity_id: this._roles.fan, percentage });
   }
 
-  _setMode(warm) {
-    const t = this._t;
-    const mode = warm ? MODE_WARM : MODE_COOL;
+  _setMode(key) {
     if (this._roles.mode) {
       const s = this._state('mode');
-      const option = s?.attributes?.options?.find((o) => o.toLowerCase() === mode) || mode;
+      const options = s?.attributes?.options || [];
+      const option =
+        options.find((o) => classifyMode(o) === key) ||
+        options.find((o) => String(o).toLowerCase() === key) ||
+        key;
       this._call('select', 'select_option', { entity_id: this._roles.mode, option });
       return;
     }
+    // No mode entity: write DP 3 directly (only the two manual modes are addressable this way).
+    if (key !== MODE_WARM && key !== MODE_COOL) return;
     if (!this._tuyaId || !this._hasService('localtuya', 'set_dp')) return;
-    this._call('localtuya', 'set_dp', { device_id: this._tuyaId, value: { 3: mode } });
-    this._modeWarm = warm;
+    this._call('localtuya', 'set_dp', { device_id: this._tuyaId, value: { 3: key } });
+    this._modeWarm = key === MODE_WARM;
     try {
-      window.localStorage.setItem(`rowenta-tower-card:mode:${this._tuyaId}`, mode);
+      window.localStorage.setItem(`rowenta-tower-card:mode:${this._tuyaId}`, key);
     } catch (err) {
       /* ignore */
     }
@@ -270,14 +280,13 @@ class RowentaTowerCard extends LitElement {
     return Math.max(2, Math.round(100 / step));
   }
 
-  _modeIsWarm() {
-    if (this._roles.mode) {
-      const s = this._state('mode');
-      if (s && !['unknown', 'unavailable'].includes(s.state)) {
-        return s.state.toLowerCase() === MODE_WARM;
-      }
+  _modeKey() {
+    const s = this._state('mode');
+    if (s && !['unknown', 'unavailable'].includes(s.state)) {
+      const key = classifyMode(s.state);
+      if (key) return key;
     }
-    return this._modeWarm;
+    return this._modeWarm ? MODE_WARM : MODE_COOL;
   }
 
   _dialFraction(setpoint, min, max) {
@@ -288,11 +297,19 @@ class RowentaTowerCard extends LitElement {
 
   _swingLabel(s, t) {
     if (!s) return '—';
-    const v = s.state;
-    if (v === 'swing') return t.swing_chip;
-    if (v === 'cancel swing' || v === 'cancel') return t.off_txt;
-    if (!['unknown', 'unavailable'].includes(v)) return `${v}°`;
-    return '—';
+    const v = String(s.state);
+    if (['unknown', 'unavailable'].includes(v)) return '—';
+    const low = v.toLowerCase();
+    if (low === 'cancel' || low === 'off' || low === 'cancel swing') return t.off_txt;
+    if (low === 'swing') return t.swing_chip;
+    return v.includes('°') ? v : `${v}°`;
+  }
+
+  _swingOptionLabel(option, t) {
+    const low = String(option).toLowerCase();
+    if (low === 'cancel' || low === 'off' || low === 'cancel swing') return t.off_txt;
+    if (low === 'swing') return t.swing_chip;
+    return String(option).includes('°') ? String(option) : `${option}°`;
   }
 
   _timerLabel(s, left, t) {
@@ -338,7 +355,11 @@ class RowentaTowerCard extends LitElement {
     const indoorState = this._state('temperature');
     const indoor = isNumericState(indoorState?.state) ? Number(indoorState.state) : null;
 
-    const modeWarm = this._modeIsWarm();
+    const modeKey = this._modeKey();
+    const modeDef = MODE_DEFS[modeKey] || { warm: true, manual: true };
+    const modeWarm = modeDef.warm;
+    const canSetTemp = modeWarm && modeDef.manual;
+    const canSetSpeed = !modeWarm && modeDef.manual;
     const warming = isOn && modeWarm;
 
     const thermostat = {
@@ -352,16 +373,17 @@ class RowentaTowerCard extends LitElement {
     const title = this._config.name || this._stripName(fan.attributes?.friendly_name) || 'Rowenta';
     const kicker = this._config.kicker || t.kicker;
 
+    const modeLabel = (t.modes && t.modes[modeKey]) || (modeWarm ? t.heating : t.cooling);
     const statusText = isOn
-      ? html`${modeWarm ? t.heating : t.cooling}${level ? html` · ${t.level} <b>${level}</b>` : nothing}`
+      ? html`${modeLabel}${level ? html` · ${t.level} <b>${level}</b>` : nothing}`
       : html`${fan.state === 'unavailable' ? 'unavailable' : t.off}`;
 
     return html`
       <ha-card class="theme-${this._config.layout?.theme === 'ha' ? 'ha' : 'glass'}">
         <div class="wrap ${isOn ? 'on' : ''} ${this._config.layout?.density === 'compact' ? 'compact' : ''}">
           ${this._renderHeader(t, kicker, title, statusText, indoor)}
-          ${this._renderDial(t, thermostat, setpoint, indoor, spMin, spMax)} ${this._renderPowerRow(t)}
-          ${this._renderModes(t, modeWarm, isOn)} ${this._renderSpeed(t, fan, level, speedCount, isOn)}
+          ${this._renderDial(t, thermostat, setpoint, indoor, spMin, spMax)} ${this._renderPowerRow(t, canSetTemp)}
+          ${this._renderModes(t, modeKey)} ${this._renderSpeed(t, fan, level, speedCount, isOn, canSetSpeed)}
           ${this._renderAir(t)} ${this._renderControls(t)} ${this._renderBanners(t)}
         </div>
       </ha-card>
@@ -445,7 +467,7 @@ class RowentaTowerCard extends LitElement {
     `;
   }
 
-  _renderPowerRow(t) {
+  _renderPowerRow(t, canSetTemp = true) {
     const fan = this._state('fan');
     const isOn = fan?.state === 'on';
     const sp = this._state('setpoint');
@@ -453,7 +475,10 @@ class RowentaTowerCard extends LitElement {
     const min = Number(sp?.attributes?.min ?? 7);
     const max = Number(sp?.attributes?.max ?? 35);
     const canStep =
-      setpoint !== null && this._hass?.services?.number?.set_value !== undefined && Boolean(this._roles.setpoint);
+      canSetTemp &&
+      setpoint !== null &&
+      this._hass?.services?.number?.set_value !== undefined &&
+      Boolean(this._roles.setpoint);
 
     return html`
       <div class="power-row">
@@ -482,34 +507,49 @@ class RowentaTowerCard extends LitElement {
           +
         </button>
       </div>
+      ${!canSetTemp && this._roles.setpoint ? html`<div class="hint-line">${t.temp_hint}</div>` : nothing}
     `;
   }
 
-  _renderModes(t, modeWarm, isOn) {
-    const canMode =
-      Boolean(this._roles.mode) || (this._tuyaId && this._hasService('localtuya', 'set_dp'));
+  _renderModes(t, modeKey) {
+    const hasModeEntity = Boolean(this._roles.mode);
+    const canMode = hasModeEntity || (this._tuyaId && this._hasService('localtuya', 'set_dp'));
     if (!canMode) return nothing;
+    const auto = ['day_warm', 'night_warm', 'day_cool', 'night_cool'];
     return html`
       <div class="modes">
         <button
-          class="mode ${modeWarm ? 'active' : ''}"
-          aria-pressed=${modeWarm ? 'true' : 'false'}
-          @click=${() => this._setMode(true)}
+          class="mode ${modeKey === 'manual_warm' ? 'active' : ''}"
+          aria-pressed=${modeKey === 'manual_warm' ? 'true' : 'false'}
+          @click=${() => this._setMode('manual_warm')}
         >
           <ha-icon icon="mdi:fire"></ha-icon>${t.heat}
         </button>
         <button
-          class="mode ${!modeWarm ? 'active' : ''}"
-          aria-pressed=${!modeWarm ? 'true' : 'false'}
-          @click=${() => this._setMode(false)}
+          class="mode ${modeKey === 'manual_cool' ? 'active' : ''}"
+          aria-pressed=${modeKey === 'manual_cool' ? 'true' : 'false'}
+          @click=${() => this._setMode('manual_cool')}
         >
           <ha-icon icon="mdi:snowflake"></ha-icon>${t.cool}
         </button>
       </div>
+      ${hasModeEntity
+        ? html`<div class="auto-modes">
+            ${auto.map(
+              (key) => html`<button
+                class="chip-btn ${modeKey === key ? 'active' : ''}"
+                aria-pressed=${modeKey === key ? 'true' : 'false'}
+                @click=${() => this._setMode(key)}
+              >
+                <ha-icon icon=${key.endsWith('warm') ? 'mdi:fire' : 'mdi:snowflake'}></ha-icon>${t.modes[key]}
+              </button>`,
+            )}
+          </div>`
+        : nothing}
     `;
   }
 
-  _renderSpeed(t, fan, level, speedCount, isOn) {
+  _renderSpeed(t, fan, level, speedCount, isOn, canSetSpeed = true) {
     if (!fan.attributes?.percentage_step && level === null) return nothing;
     const actual = this._state('real_speed');
     const actualLevel = isNumericState(actual?.state) ? Number(actual.state) : null;
@@ -525,7 +565,7 @@ class RowentaTowerCard extends LitElement {
           </span>
         </div>
         <div
-          class="segs"
+          class="segs ${canSetSpeed ? '' : 'disabled'}"
           role="slider"
           tabindex="0"
           aria-label=${t.speed}
@@ -533,8 +573,8 @@ class RowentaTowerCard extends LitElement {
           aria-valuemax=${speedCount}
           aria-valuenow=${level ?? 0}
           aria-valuetext=${level ? `${level} / ${speedCount}` : ''}
-          aria-disabled="false"
-          title=${isOn ? '' : t.speed_hint}
+          aria-disabled=${canSetSpeed ? 'false' : 'true'}
+          title=${canSetSpeed ? (isOn ? '' : t.speed_hint) : t.speed_hint_mode}
           @keydown=${(ev) => this._segKey(ev, level ?? 1, speedCount)}
         >
           ${segments.map(
@@ -550,9 +590,12 @@ class RowentaTowerCard extends LitElement {
         </div>
         <div class="ticks">
           <span>1</span>
-          ${isOn || this._pendingSpeed !== null ? nothing : html`<span class="hint">${t.speed_hint}</span>`}
+          ${canSetSpeed && !isOn && this._pendingSpeed === null
+            ? html`<span class="hint">${t.speed_hint}</span>`
+            : nothing}
           <span>${speedCount}</span>
         </div>
+        ${canSetSpeed ? nothing : html`<div class="hint-line">${t.speed_hint_mode}</div>`}
       </section>
     `;
   }
@@ -604,18 +647,21 @@ class RowentaTowerCard extends LitElement {
   _renderAir(t) {
     const pm = this._state('pm25');
     const aq = this._state('air_quality');
-    const filterDays = this._state('filter_days');
-    const filterLife = Number(this._config.filter_life ?? 90) || 90;
+    const filterUsed = this._state('filter_days');
+    // DP 16 counts the hours the filter has been used (0..1500) - "filter_days" is a legacy name.
+    const filterLife = Number(this._config.filter_life ?? 1500) || 1500;
 
-    if (!pm && !filterDays) return nothing;
+    if (!pm && !filterUsed) return nothing;
 
     const pmValue = isNumericState(pm?.state) ? Number(pm.state) : null;
     const level = pmLevel(pmValue);
     const aqKey = aq?.state?.toLowerCase?.();
     const aqLabel = t.aq[aqKey] || (aqKey && !['unknown', 'unavailable'].includes(aqKey) ? aq.state : null);
+    const tone = aqTone(aqKey) || level.tone;
     const pmPct = pmValue === null ? 0 : clamp(100 - (pmValue / 100) * 100, 4, 100);
-    const days = isNumericState(filterDays?.state) ? Number(filterDays.state) : null;
-    const filterPct = days === null ? 0 : clamp((days / filterLife) * 100, 2, 100);
+    const used = isNumericState(filterUsed?.state) ? Number(filterUsed.state) : null;
+    const remaining = used === null ? null : clamp(filterLife - used, 0, filterLife);
+    const filterPct = remaining === null ? 0 : clamp((remaining / filterLife) * 100, 2, 100);
 
     return html`
       <section class="panel">
@@ -624,14 +670,15 @@ class RowentaTowerCard extends LitElement {
             <div class="stat-label">${t.air}</div>
             <div class="stat-value">${pmValue !== null ? Math.round(pmValue) : '—'}<small>µg/m³</small></div>
             <div class="mini-row">
-              ${aqLabel ? html`<span class="pill ${level.tone}">${aqLabel}</span>` : html`<span></span>`}
+              ${aqLabel ? html`<span class="pill ${tone}">${aqLabel}</span>` : html`<span></span>`}
             </div>
             <div class="mini-bar"><i style=${`width:${pmPct}%`}></i></div>
           </div>
           <div>
             <div class="stat-label">${t.filter}</div>
-            <div class="stat-value">${days !== null ? Math.round(days) : '—'}<small>${t.days_left}</small></div>
+            <div class="stat-value">${remaining !== null ? Math.round(remaining) : '—'}<small>${t.filter_h} ${t.filter_left}</small></div>
             <div class="mini-row">
+              <span class="tiny">${used !== null ? `${t.filter_used} ${Math.round(used)} ${t.filter_h}` : ''}</span>
               ${this._roles.filter_reset
                 ? html`<button
                     class="link-btn ${this._confirmReset ? 'confirm' : ''}"
@@ -639,7 +686,7 @@ class RowentaTowerCard extends LitElement {
                   >
                     ${this._resetDone ? t.filter_done : this._confirmReset ? t.filter_confirm : t.filter_reset}
                   </button>`
-                : html`<span></span>`}
+                : nothing}
             </div>
             <div class="mini-bar filter-bar ${filterPct < 20 ? 'low' : ''}">
               <i style=${`width:${filterPct}%`}></i>
@@ -665,7 +712,7 @@ class RowentaTowerCard extends LitElement {
     const timerActive = timerValue !== t.timer_off;
     const ledOn = led?.state === 'on';
 
-    const swingOptions = (swing?.attributes?.options || []).filter((o) => ['30', '60', '90', 'swing'].includes(o));
+    const swingOptions = swing?.attributes?.options || [];
     const timerOptions = (timer?.attributes?.options || [])
       .map((o) => ({ option: o, parsed: parseHourOption(o) }))
       .filter((o) => o.parsed)
@@ -715,7 +762,7 @@ class RowentaTowerCard extends LitElement {
                   class="opt ${swing.state === o ? 'active' : ''}"
                   @click=${() => this._selectOption('swing', o)}
                 >
-                  ${o === 'swing' ? t.swing_chip : `${o}°`}
+                  ${this._swingOptionLabel(o, t)}
                 </button>`,
               )}
             </div>`
@@ -741,7 +788,10 @@ class RowentaTowerCard extends LitElement {
     const alarm = this._state('filter_alarm');
     const banners = [];
     if (fault && isNumericState(fault.state) && Number(fault.state) !== 0) {
-      banners.push(html`<div class="banner"><ha-icon icon="mdi:alert"></ha-icon>${t.fault} · ${fault.state}</div>`);
+      const labels = faultLabels(fault.state);
+      banners.push(
+        html`<div class="banner"><ha-icon icon="mdi:alert"></ha-icon>${t.fault} · ${labels.join(', ') || fault.state}</div>`,
+      );
     }
     if (alarm && !['close_filter_alarm', 'unknown', 'unavailable', '0', ''].includes(alarm.state)) {
       banners.push(html`<div class="banner warn"><ha-icon icon="mdi:air-filter"></ha-icon>${t.filter_alarm}</div>`);

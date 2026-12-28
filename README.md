@@ -3,7 +3,7 @@
 A Lovelace card for the **Rowenta / SEB Eclipse 3in1 Connect** tower heater + fan + air purifier driven through
 [LocalTuya](https://github.com/rospogrigio/localtuya).
 
-One card, everything the appliance actually exposes: thermostat dial, heat/cool mode, 12 fan speeds, swing angle,
+One card, everything the appliance actually exposes: thermostat dial, all six modes, 12 fan speeds, swing angle,
 timer, PM2.5 + air-quality reading, filter life with reset, state light, fault banner.
 
 ![Rowenta Tower Card, dark theme](docs/screenshot-dark.png)
@@ -30,8 +30,12 @@ Lovelace resource (module) — or install it as a *Dashboard resource* by hand.
 ## Requirements
 
 - The unit has to be added through **[LocalTuya](https://github.com/rospogrigio/localtuya)** (as in the original
-  Rowenta / SEB Eclipse 3in1 setup: `fan`, `number`, `select`, `sensor`, `light`, `switch` entities and the
-  `localtuya.set_dp` service).
+  Rowenta / SEB Eclipse 3in1 setup: `fan`, `number`, `select`, `sensor`, `light`, `switch` entities).
+- **DP 3 must be a `select` entity** (Mode) with the device's real options — `manual_warm`, `day_warm`,
+  `night_warm`, `manual_cool`, `day_cool`, `night_cool`. Configured as a `switch` it can neither be read nor switched
+  reliably; the card then falls back to `localtuya.set_dp` with only the two manual modes.
+- The swing (`select`, DP 101) options are `Off` / `30°` / `60°` / `90°` (the device's enum is `cancel`, `30`, `60`,
+  `90`).
 - The official **Tuya (cloud) integration is not supported.** Home Assistant maps this appliance to the Tuya `kj`
   category, which exposes a fan, the countdown select, the backlight light and a handful of sensors — but no heat/cool
   mode, no setpoint, no swing and no filter reset, and that integration has no way to write a raw DP. Pointing the
@@ -55,7 +59,7 @@ That is all that is needed: the card finds the rest of the device's entities thr
 | `layout.theme` | `glass` | `glass` (translucent, glassmorphism) or `ha` (follow the frontend theme) |
 | `layout.density` | `comfortable` | `comfortable` or `compact` |
 | `language` | `auto` | `auto`, `en`, `pt` |
-| `filter_life` | `90` | Days of filter life used to draw the filter bar |
+| `filter_life` | `1500` | Filter life in hours (DP 16 counts *used* hours, 0–1500) |
 | `entities` | — | Override any auto-detected entity id, e.g. `{ swing: select.whatever }` |
 | `mode_entity` | — | A `select` entity that exposes the current mode, if you have one |
 
@@ -65,17 +69,17 @@ That is all that is needed: the card finds the rest of the device's entities thr
 | --- | --- | --- |
 | Power / speed | 1 | `fan.*` (percentage → level 1–12) |
 | PM2.5 | 2 | `sensor.*` |
-| Mode | 3 | written with `localtuya.set_dp` (`manual_warm` / `manual_cool`) |
+| Mode | 3 | `select.*` — `manual_warm`, `day_warm`, `night_warm`, `manual_cool`, `day_cool`, `night_cool` |
 | State light | 8 | `light.*` |
 | Filter reset | 11 | `switch.*` |
 | Indoor temperature | 12 | `sensor.*` |
-| Filter days left | 16 | `sensor.*` |
+| Filter used | 16 | `sensor.*` (hours used, 0–1500) |
 | Timer | 18 | `select.*` |
 | Timer remaining | 19 | `sensor.*` |
-| Air quality | 21 | `sensor.*` |
-| Fault code | 22 | `sensor.*` |
+| Air quality | 21 | `sensor.*` (`great` / `good` / `mild` / `medium` / `severe`) |
+| Fault code | 22 | `sensor.*` (bitmap → `E1`, `E2`, `FF`, `P4`, `Eu`) |
 | Temperature setpoint | 24 | `number.*` |
-| Swing | 101 | `select.*` (`30` / `60` / `90` / `swing`) |
+| Swing | 101 | `select.*` (`Off` / `30°` / `60°` / `90°`) |
 | Fan speed level | 102 | `number.*` |
 | Actual run speed | 103 | `sensor.*` |
 | Filter alarm | 104 | `sensor.*` |
@@ -92,9 +96,13 @@ everyone, so the mode control keeps working without admin. `entities:` overrides
 
 - **Power** goes through the `fan` entity (DP 1). Do not use the DP 3 switch entity for on/off: it writes a boolean
   into the mode enum.
-- **Mode** is sent with `localtuya.set_dp` (`{"3": "manual_warm"}` or `{"3": "manual_cool"}`), because that DP is not
-  readable as an entity. The card therefore remembers the last commanded mode per device (browser storage). If you
-  later expose DP 3 as a `select` entity, point `mode_entity` at it and the card shows the real state.
+- **Mode** is a `select`: the card shows all six modes — two manual tiles (Warm / Cool) that enable the dial and the
+  speed strip, plus the four automatic modes (Comfort, Silent, Smart, Sleep) as chips. Labels are matched
+  case-insensitively (`Warm (manual)`, `manual_warm`, ...), so any label works. Without a mode entity the card falls
+  back to `localtuya.set_dp` for the two manual modes and remembers the last one in browser storage.
+- **Mode gating (device rules):** DP 24 (setpoint) is only writable in *Warm (manual)* and DP 102 (fan speed) only in
+  *Cool (manual)*; in every other mode the appliance ignores the write. The card disables the −/+ dial buttons and the
+  speed strip accordingly and says why (`Setpoint is editable in Warm (manual) only`).
 - **Speed** uses `fan.set_percentage`; the card converts the 12 levels to the exact percentage LocalTuya expects
   (`floor(level * 100 / 12)`). The bars stay editable while the unit is off — the appliance ignores DP 102 until it is
   powered, so LocalTuya turns it on and then applies the level. That is why the panel shows a soft "tap to power on"

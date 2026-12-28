@@ -358,6 +358,50 @@ export const styles = css`
     background: var(--rtc-soft);
   }
 
+  .auto-modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 10px;
+  }
+
+  .chip-btn {
+    flex: 1 1 calc(50% - 4px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 38px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--rtc-text) 18%, transparent);
+    background: var(--rtc-surface);
+    color: color-mix(in srgb, var(--rtc-text) 70%, transparent);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .chip-btn ha-icon {
+    --mdc-icon-size: 15px;
+  }
+
+  .chip-btn.active {
+    color: var(--rtc-accent-ink);
+    border-color: var(--rtc-soft-line);
+    background: var(--rtc-soft);
+  }
+
+  .hint-line {
+    margin-top: 6px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: color-mix(in srgb, var(--rtc-text) 52%, transparent);
+  }
+
   /* ── chips ────────────────────────────────────────────── */
   .chips {
     display: flex;
@@ -451,6 +495,20 @@ export const styles = css`
   .seg.on.here {
     background: var(--rtc-accent);
     box-shadow: 0 0 10px color-mix(in srgb, var(--rtc-accent) 60%, transparent);
+  }
+
+  .segs.disabled {
+    cursor: default;
+  }
+
+  .segs.disabled .seg {
+    opacity: 0.6;
+  }
+
+  .segs.disabled .seg.on,
+  .segs.disabled .seg.on.here {
+    background: color-mix(in srgb, var(--rtc-text) 26%, transparent);
+    box-shadow: none;
   }
 
   .segs:focus-visible {
@@ -716,6 +774,12 @@ export const styles = css`
   }
 
   .muted {
+    color: var(--rtc-muted);
+  }
+
+  .tiny {
+    font-size: 11px;
+    font-weight: 600;
     color: var(--rtc-muted);
   }
 

@@ -9,7 +9,7 @@ const options = {
   legalComments: 'none',
   outfile: 'dist/rowenta-tower-card.js',
   banner: {
-    js: '/*! rowenta-tower-card v1.0.0 - Tower heater / purifier card for Rowenta & SEB Eclipse 3in1 */',
+    js: '/*! rowenta-tower-card v1.1.0 - Tower heater / purifier card for Rowenta & SEB Eclipse 3in1 */',
   },
 };
 

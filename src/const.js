@@ -8,6 +8,7 @@ export const CARD_NAME = 'Rowenta Tower Card';
  * driven through the LocalTuya integration (unique_id: `local_<tuya_id>_<dp>`).
  */
 export const DP_ROLES = {
+  mode: [3],
   temperature: [12],
   setpoint: [24],
   speed: [102],
@@ -79,11 +80,27 @@ const PT = {
   aq: {
     great: 'Excelente',
     good: 'Boa',
+    mild: 'Ligeira',
+    medium: 'Moderada',
+    severe: 'Severa',
     moderate: 'Razoável',
     poor: 'Fraca',
     bad: 'Má',
-    very_bad: 'Muito má',
   },
+  modes: {
+    manual_warm: 'Aquecer',
+    day_warm: 'Conforto',
+    night_warm: 'Silencioso',
+    manual_cool: 'Ventilar',
+    day_cool: 'Inteligente',
+    night_cool: 'Noturno',
+  },
+  temp_hint: 'Temperatura só editável em Aquecer (manual)',
+  speed_hint_mode: 'Velocidade só editável em Ventilar (manual)',
+  filter_used: 'usadas',
+  filter_h: 'h',
+  filter_left: 'restantes',
+  filter_of: 'de',
 };
 
 const EN = {
@@ -96,7 +113,7 @@ const EN = {
   cooling: 'Cooling',
   level: 'level',
   mode: 'Mode',
-  heat: 'Heat',
+  heat: 'Warm',
   cool: 'Cool',
   speed: 'Speed',
   speed_hint: 'tap to power on',
@@ -123,11 +140,27 @@ const EN = {
   aq: {
     great: 'Great',
     good: 'Good',
+    mild: 'Mild',
+    medium: 'Moderate',
+    severe: 'Severe',
     moderate: 'Moderate',
     poor: 'Poor',
     bad: 'Bad',
-    very_bad: 'Very bad',
   },
+  modes: {
+    manual_warm: 'Warm',
+    day_warm: 'Comfort',
+    night_warm: 'Silent',
+    manual_cool: 'Cool',
+    day_cool: 'Smart',
+    night_cool: 'Sleep',
+  },
+  temp_hint: 'Setpoint is editable in Warm (manual) only',
+  speed_hint_mode: 'Speed is editable in Cool (manual) only',
+  filter_used: 'used',
+  filter_h: 'h',
+  filter_left: 'left',
+  filter_of: 'of',
 };
 
 export const LANGS = { pt: PT, en: EN };
@@ -172,7 +205,63 @@ export function loadRegistry(hass) {
   return REGISTRY.promise;
 }
 
-const AQ_WORDS = ['great', 'good', 'moderate', 'poor', 'bad', 'very_bad', 'excellent', 'severe', 'unhealthy'];
+const AQ_WORDS = ['great', 'good', 'mild', 'medium', 'severe', 'moderate', 'poor', 'bad', 'unhealthy'];
+
+/** DP 3 (mode) - the six values the Rowenta/SEB Eclipse 3in1 accepts. */
+export const MODE_DEFS = {
+  manual_warm: { warm: true, manual: true },
+  day_warm: { warm: true, manual: false },
+  night_warm: { warm: true, manual: false },
+  manual_cool: { warm: false, manual: true },
+  day_cool: { warm: false, manual: false },
+  night_cool: { warm: false, manual: false },
+};
+
+/** Map a mode label (e.g. "Warm (comfort)") or raw DP value to its canonical DP 3 value. */
+export function classifyMode(raw) {
+  const s = String(raw ?? '').toLowerCase();
+  if (s in MODE_DEFS) return s;
+  const compact = s.replace(/[^a-z0-9]/g, '');
+  if (compact in MODE_DEFS) return compact;
+  let group = null;
+  if (/warm|heat|aquec|calor/.test(s)) group = 'warm';
+  else if (/cool|fan|vent|arref|frio/.test(s)) group = 'cool';
+  if (!group) return null;
+  if (/manual/.test(s)) return `manual_${group}`;
+  if (/comfort|confort|smart|intel|day|dia/.test(s)) return `day_${group}`;
+  if (/silent|sleep|night|noit|noturn/.test(s)) return `night_${group}`;
+  return `manual_${group}`;
+}
+
+/** DP 22 fault bitmap -> human labels. */
+export const FAULT_BITS = ['E1', 'E2', 'FF', 'P4', 'Eu'];
+export function faultLabels(value) {
+  if (value === null || value === undefined || value === '') return [];
+  const n = Number(value);
+  if (!Number.isFinite(n) || n === 0) return [];
+  const out = [];
+  FAULT_BITS.forEach((label, i) => {
+    if (n & (1 << i)) out.push(label);
+  });
+  return out.length ? out : [String(n)];
+}
+
+/** Air-quality enum -> tone used by the pill. */
+export function aqTone(word) {
+  switch (String(word || '').toLowerCase()) {
+    case 'great':
+      return 'good';
+    case 'good':
+      return 'ok';
+    case 'mild':
+      return 'warn';
+    case 'medium':
+    case 'severe':
+      return 'bad';
+    default:
+      return null;
+  }
+}
 
 /** Roles derivable from states alone, for when the registry cannot be read. */
 function heuristicRoles(hass, deviceId, fanEntityId) {
@@ -198,9 +287,15 @@ function heuristicRoles(hass, deviceId, fanEntityId) {
         roles.speed = eid;
       }
     } else if (domain === 'select') {
-      const options = (a.options || []).map((o) => String(o).toLowerCase());
-      if (options.some((o) => o.includes('swing'))) {
+      const raw = (a.options || []).map((o) => String(o));
+      const options = raw.map((o) => o.toLowerCase());
+      const modeKeys = raw.map((o) => classifyMode(o)).filter(Boolean);
+      if (options.some((o) => o.includes('swing') || /^\d+\s*°/.test(o))) {
         if (!roles.swing) roles.swing = eid;
+      } else if (modeKeys.length >= 2 && /mode|modo/.test(eid)) {
+        if (!roles.mode) roles.mode = eid;
+      } else if (modeKeys.length >= 2) {
+        if (!roles.mode) roles.mode = eid;
       } else if (options.some((o) => o === 'cancel' || /hour|^\d+h$/.test(o))) {
         if (!roles.timer) roles.timer = eid;
       }
