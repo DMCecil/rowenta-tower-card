@@ -96,10 +96,12 @@ everyone, so the mode control keeps working without admin. `entities:` overrides
 
 - **Power** goes through the `fan` entity (DP 1). Do not use the DP 3 switch entity for on/off: it writes a boolean
   into the mode enum.
-- **Mode** is a `select`: the card shows all six modes — two manual tiles (Warm / Cool) that enable the dial and the
-  speed strip, plus the four automatic modes (Comfort, Silent, Smart, Sleep) as chips. Labels are matched
-  case-insensitively (`Warm (manual)`, `manual_warm`, ...), so any label works. Without a mode entity the card falls
-  back to `localtuya.set_dp` for the two manual modes and remembers the last one in browser storage.
+- **Mode** is a `select`, shown as two controls because the device's six modes are a 2 × 3 matrix: a Warm / Cool tile
+  pair for the group and one segmented pill for the profile — `Manual · Comfort · Silent` in Warm,
+  `Manual · Smart · Sleep` in Cool. Switching the group keeps the active profile (`Comfort` → `Smart`, `Silent` →
+  `Sleep`). Labels are matched case-insensitively (`Warm (manual)`, `manual_warm`, ...), so any label works. Without a
+  mode entity the card falls back to `localtuya.set_dp` for the two manual modes and remembers the last one in
+  browser storage.
 - **Mode gating (device rules):** DP 24 (setpoint) is only writable in *Warm (manual)* and DP 102 (fan speed) only in
   *Cool (manual)*; in every other mode the appliance ignores the write. The card disables the −/+ dial buttons and the
   speed strip accordingly and says why (`Setpoint is editable in Warm (manual) only`).

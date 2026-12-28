@@ -1,0 +1,1211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Rowenta Tower Card — mode selector mockups</title>
+<style>
+
+  .card {
+    --rtc-accent: #ffb347;
+    --rtc-accent-2: #ffd48a;
+    --rtc-dial: 178px;
+    --rtc-pad: 18px;
+    --rtc-text: var(--primary-text-color, #e9ecf1);
+    --rtc-muted: var(--secondary-text-color, #98a0ab);
+    --rtc-surface: color-mix(in srgb, var(--rtc-text) 5%, transparent);
+    --rtc-hairline: color-mix(in srgb, var(--rtc-text) 12%, transparent);
+    --rtc-soft: color-mix(in srgb, var(--rtc-accent) 15%, transparent);
+    --rtc-soft-line: color-mix(in srgb, var(--rtc-accent) 55%, transparent);
+    --rtc-accent-ink: color-mix(in srgb, var(--rtc-accent) 58%, var(--rtc-text));
+    display: block;
+    color: var(--rtc-text);
+    font-family: var(--paper-font-body1_-_font-family, var(--ha-font-family-body, inherit));
+  }
+
+  .card[data-cool] {
+    --rtc-accent: #3fd0ea;
+    --rtc-accent-2: #9be8f6;
+  }
+
+  .card[data-off] {
+    --rtc-accent: #8b95a5;
+    --rtc-accent-2: #c3cad4;
+  }
+
+  .ha-card {
+    border-radius: var(--rtc-radius, 24px);
+    overflow: hidden;
+    border: none;
+    background: var(--rtc-card-bg, transparent);
+    color: var(--rtc-text);
+  }
+
+  .ha-card.theme-glass {
+    background:
+      radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--rtc-accent) 10%, transparent) 0%, transparent 60%),
+      linear-gradient(165deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%),
+      var(--ha-card-background, var(--card-background-color, #14181f));
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid var(--rtc-hairline);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+
+  .ha-card.theme-ha {
+    background: var(--ha-card-background, var(--card-background-color));
+    border: 1px solid var(--divider-color, var(--rtc-hairline));
+    box-shadow: var(--ha-card-box-shadow, none);
+  }
+
+  .wrap {
+    padding: var(--rtc-pad) var(--rtc-pad) calc(var(--rtc-pad) - 2px);
+  }
+
+  .wrap.compact {
+    --rtc-dial: 148px;
+    --rtc-pad: 14px;
+  }
+
+  /* ── header ───────────────────────────────────────────── */
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .kicker {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--rtc-accent-ink);
+    transition: color 0.3s ease;
+  }
+
+  .title {
+    margin: 5px 0 0;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: var(--rtc-text);
+  }
+
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 7px;
+    font-size: 13px;
+    color: var(--rtc-muted);
+  }
+
+  .status b {
+    color: var(--rtc-text);
+    font-weight: 600;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--rtc-text) 26%, transparent);
+    flex: none;
+  }
+
+  .wrap.on .dot {
+    background: var(--rtc-accent);
+    box-shadow: 0 0 0 4px var(--rtc-soft), 0 0 14px var(--rtc-accent);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--rtc-hairline);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--rtc-text);
+    white-space: nowrap;
+  }
+
+  .badge ha-icon {
+    --mdc-icon-size: 15px;
+    color: var(--rtc-muted);
+  }
+
+  /* ── hero dial ────────────────────────────────────────── */
+  .hero {
+    display: grid;
+    place-items: center;
+    padding-top: 12px;
+  }
+
+  .dial-wrap {
+    position: relative;
+    width: var(--rtc-dial);
+    height: var(--rtc-dial);
+  }
+
+  .dial {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+  }
+
+  .dial .track {
+    fill: none;
+    stroke: color-mix(in srgb, var(--rtc-text) 16%, transparent);
+    stroke-width: 11;
+    stroke-linecap: round;
+  }
+
+  .dial .progress {
+    fill: none;
+    stroke: url(#rtc-grad);
+    stroke-width: 11;
+    stroke-linecap: round;
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--rtc-accent) 45%, transparent));
+    transition: stroke-dasharray 0.55s cubic-bezier(0.22, 0.8, 0.25, 1);
+  }
+
+  .card[data-off] .dial .progress {
+    filter: none;
+    opacity: 0.85;
+  }
+
+  .card[data-off] .seg {
+    background: color-mix(in srgb, var(--rtc-text) 13%, transparent);
+  }
+
+  .card[data-off] .seg.on {
+    background: color-mix(in srgb, var(--rtc-text) 42%, transparent);
+    box-shadow: none;
+  }
+
+  .card[data-off] .seg.on.here {
+    background: color-mix(in srgb, var(--rtc-text) 42%, transparent);
+    box-shadow: none;
+  }
+
+  .card[data-off] .mode.active {
+    border-color: var(--rtc-soft-line);
+    background: var(--rtc-soft);
+    color: color-mix(in srgb, var(--rtc-text) 74%, transparent);
+  }
+
+  .dial .tick {
+    fill: color-mix(in srgb, var(--rtc-text) 22%, transparent);
+  }
+
+  .dial .scale-text {
+    fill: color-mix(in srgb, var(--rtc-text) 60%, transparent);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    letter-spacing: 0.02em;
+  }
+
+  .dial .tick.here {
+    fill: var(--rtc-accent);
+  }
+
+  .hub {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    text-align: center;
+  }
+
+  .setpoint {
+    font-size: 48px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 0.95;
+    color: var(--rtc-text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wrap.compact .setpoint {
+    font-size: 40px;
+  }
+
+  .setpoint .deg {
+    font-size: 0.5em;
+    vertical-align: 0.24em;
+    margin-left: 1px;
+    color: var(--rtc-accent-ink);
+    font-weight: 600;
+  }
+
+  .hub-label {
+    margin-top: 7px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--rtc-text) 62%, transparent);
+  }
+
+  .hub-now {
+    margin-top: 8px;
+    font-size: 12.5px;
+    color: var(--rtc-muted);
+  }
+
+  .hub-now b {
+    color: var(--rtc-text);
+    font-weight: 600;
+  }
+
+  /* ── power row ────────────────────────────────────────── */
+  .power-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 10px 0 2px;
+  }
+
+  .round {
+    border: 1px solid var(--rtc-hairline);
+    background: transparent;
+    color: var(--rtc-text);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.12s ease, border-color 0.2s ease, box-shadow 0.25s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .round.step {
+    width: 46px;
+    height: 46px;
+    font-size: 22px;
+    line-height: 1;
+    border-color: color-mix(in srgb, var(--rtc-text) 22%, transparent);
+    color: color-mix(in srgb, var(--rtc-text) 78%, transparent);
+  }
+
+  .round.step:hover {
+    background: var(--rtc-surface);
+    color: var(--rtc-text);
+  }
+
+  .round.power {
+    width: 58px;
+    height: 58px;
+    background: var(--rtc-surface);
+  }
+
+  .round.power ha-icon {
+    --mdc-icon-size: 26px;
+  }
+
+  .wrap.on .round.power {
+    background: var(--rtc-accent);
+    border-color: transparent;
+    color: #0f141a;
+    box-shadow: 0 0 0 5px var(--rtc-soft), 0 6px 16px color-mix(in srgb, var(--rtc-accent) 32%, transparent);
+  }
+
+  .round:active {
+    transform: scale(0.94);
+  }
+
+  .round:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  /* ── modes ────────────────────────────────────────────── */
+  .modes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding-top: 12px;
+  }
+
+  .mode {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    height: 52px;
+    border-radius: 16px;
+    border: 1px solid var(--rtc-hairline);
+    background: var(--rtc-surface);
+    color: color-mix(in srgb, var(--rtc-text) 68%, transparent);
+    font-size: 13.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .mode ha-icon {
+    --mdc-icon-size: 20px;
+  }
+
+  .mode.active {
+    color: var(--rtc-accent-ink);
+    border-color: var(--rtc-soft-line);
+    background: var(--rtc-soft);
+  }
+
+  .auto-modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 10px;
+  }
+
+  .chip-btn {
+    flex: 1 1 calc(50% - 4px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 38px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--rtc-text) 18%, transparent);
+    background: var(--rtc-surface);
+    color: color-mix(in srgb, var(--rtc-text) 70%, transparent);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .chip-btn ha-icon {
+    --mdc-icon-size: 15px;
+  }
+
+  .chip-btn.active {
+    color: var(--rtc-accent-ink);
+    border-color: var(--rtc-soft-line);
+    background: var(--rtc-soft);
+  }
+
+  .hint-line {
+    margin-top: 6px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: color-mix(in srgb, var(--rtc-text) 52%, transparent);
+  }
+
+  /* ── chips ────────────────────────────────────────────── */
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 14px;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 999px;
+    background: var(--rtc-surface);
+    color: var(--rtc-muted);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .chip ha-icon {
+    --mdc-icon-size: 15px;
+  }
+
+  .chip.accented {
+    color: var(--rtc-accent-ink);
+    background: var(--rtc-soft);
+  }
+
+  /* ── panels ───────────────────────────────────────────── */
+  .panel {
+    margin-top: 14px;
+    padding: 14px;
+    border-radius: 18px;
+    background: var(--rtc-surface);
+    border: 1px solid var(--rtc-hairline);
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .panel-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--rtc-muted);
+  }
+
+  .panel-value {
+    font-size: 12.5px;
+    color: var(--rtc-muted);
+    white-space: nowrap;
+  }
+
+  .panel-value b {
+    color: var(--rtc-text);
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  /* speed segments */
+  .segs {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 3px;
+    height: 30px;
+    touch-action: none;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .seg {
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--rtc-text) 25%, transparent);
+    transition: background 0.12s ease, box-shadow 0.12s ease;
+  }
+
+  .seg.on {
+    background: color-mix(in srgb, var(--rtc-accent) 82%, transparent);
+  }
+
+  .seg.on.here {
+    background: var(--rtc-accent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--rtc-accent) 60%, transparent);
+  }
+
+  .segs.disabled {
+    cursor: default;
+  }
+
+  .segs.disabled .seg {
+    opacity: 0.6;
+  }
+
+  .segs.disabled .seg.on,
+  .segs.disabled .seg.on.here {
+    background: color-mix(in srgb, var(--rtc-text) 26%, transparent);
+    box-shadow: none;
+  }
+
+  .segs:focus-visible {
+    outline: none;
+  }
+
+  .segs:focus-visible .seg {
+    box-shadow: inset 0 0 0 1px var(--rtc-muted);
+  }
+
+  .ticks .hint {
+    text-transform: none;
+    letter-spacing: 0.02em;
+    font-weight: 600;
+    opacity: 0.8;
+  }
+
+  .ticks {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: color-mix(in srgb, var(--rtc-text) 58%, transparent);
+  }
+
+  /* air + filter */
+  .split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .split > div + div {
+    border-left: 1px solid var(--rtc-hairline);
+    padding-left: 14px;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--rtc-muted);
+  }
+
+  .stat-value {
+    margin-top: 6px;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--rtc-text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-value small {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--rtc-muted);
+    margin-left: 4px;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: color-mix(in srgb, var(--rtc-text) 10%, transparent);
+    color: var(--rtc-text);
+  }
+
+  .pill.good {
+    background: color-mix(in srgb, #46d39a 20%, transparent);
+    color: color-mix(in srgb, #46d39a 45%, var(--rtc-text));
+    color: #6be0ad;
+  }
+
+  .pill.ok {
+    background: color-mix(in srgb, #9bd356 20%, transparent);
+    color: color-mix(in srgb, #9bd356 45%, var(--rtc-text));
+    color: #b4e070;
+  }
+
+  .pill.warn {
+    background: color-mix(in srgb, #ffb347 20%, transparent);
+    color: color-mix(in srgb, #ffb347 45%, var(--rtc-text));
+    color: #ffc470;
+  }
+
+  .pill.bad {
+    background: color-mix(in srgb, #ff5c5c 20%, transparent);
+    color: color-mix(in srgb, #ff5c5c 45%, var(--rtc-text));
+    color: #ff8f8f;
+  }
+
+  .mini-bar {
+    margin-top: 10px;
+    height: 5px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--rtc-text) 10%, transparent);
+    overflow: hidden;
+  }
+
+  .mini-bar i {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #46d39a, #9bd356 45%, #ffb347 75%, #ff5c5c);
+    background-size: 200% 100%;
+    transition: width 0.4s ease;
+  }
+
+  .filter-bar i {
+    background: linear-gradient(90deg, #3fbf9b, #74dfbe);
+  }
+
+  .filter-bar.low i {
+    background: linear-gradient(90deg, #ffb347, #ff6b6b);
+  }
+
+  .mini-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .link-btn {
+    height: 26px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--rtc-text) 30%, transparent);
+    background: color-mix(in srgb, var(--rtc-text) 6%, transparent);
+    color: var(--rtc-text);
+    font-size: 11.5px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  }
+
+  .link-btn:hover {
+    color: var(--rtc-text);
+  }
+
+  .link-btn.confirm {
+    color: #ff8f8f;
+    border-color: color-mix(in srgb, #ff5c5c 55%, transparent);
+    background: color-mix(in srgb, #ff5c5c 14%, transparent);
+  }
+
+  /* tiles */
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 11px 6px 10px;
+    border-radius: 14px;
+    border: 1px solid var(--rtc-hairline);
+    background: transparent;
+    color: var(--rtc-muted);
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+
+  .tile ha-icon {
+    --mdc-icon-size: 20px;
+  }
+
+  .tile .tv {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0;
+    color: var(--rtc-text);
+  }
+
+  .tile.active {
+    color: var(--rtc-accent-ink);
+    border-color: var(--rtc-soft-line);
+    background: var(--rtc-soft);
+  }
+
+  .tile.active .tv {
+    color: var(--rtc-accent-ink);
+  }
+
+  .options {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .options::-webkit-scrollbar {
+    display: none;
+  }
+
+  .opt {
+    flex: none;
+    height: 30px;
+    padding: 0 13px;
+    border-radius: 999px;
+    border: 1px solid var(--rtc-hairline);
+    background: transparent;
+    color: var(--rtc-muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+
+  .opt.active {
+    color: var(--rtc-accent-ink);
+    border-color: var(--rtc-soft-line);
+    background: var(--rtc-soft);
+  }
+
+  /* banner */
+  .banner {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 14px;
+    padding: 11px 13px;
+    border-radius: 14px;
+    font-size: 12.5px;
+    font-weight: 600;
+    background: color-mix(in srgb, #ff5c5c 15%, transparent);
+    border: 1px solid color-mix(in srgb, #ff5c5c 40%, transparent);
+    color: #ff9d9d;
+  }
+
+  .banner.warn {
+    background: color-mix(in srgb, #ffb347 14%, transparent);
+    border-color: color-mix(in srgb, #ffb347 40%, transparent);
+    color: #ffc470;
+  }
+
+  .banner ha-icon {
+    --mdc-icon-size: 18px;
+  }
+
+  .muted {
+    color: var(--rtc-muted);
+  }
+
+  .tiny {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--rtc-muted);
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--rtc-accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition: none !important;
+    }
+  }
+
+  @media (max-width: 330px) {
+    .card {
+      --rtc-dial: 150px;
+      --rtc-pad: 14px;
+    }
+
+    .setpoint {
+      font-size: 40px;
+    }
+  }
+
+
+  /* ── mockup shell ─────────────────────────────────────────── */
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: Roboto, Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #eef1f5; color: #10151c;
+    --primary-text-color: #10151c; --secondary-text-color: #5d6673;
+    --ha-card-background: #ffffff; --card-background-color: #ffffff;
+    padding: 22px 20px 60px;
+  }
+  body.dark { background: #0b0f14; color: #e9ecf1;
+    --primary-text-color: #e9ecf1; --secondary-text-color: #98a0ab;
+    --ha-card-background: #14181f; }
+  .mock-head { max-width: 1320px; margin: 0 auto 18px; display: flex; align-items: center; gap: 12px; }
+  .mock-head h1 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -0.01em; flex: 1; }
+  .mock-head button { background: rgba(0,0,0,.06); border: 1px solid rgba(0,0,0,.14); border-radius: 999px;
+    padding: 7px 14px; font: 600 12px/1 inherit; color: inherit; cursor: pointer; }
+  body.dark .mock-head button { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.18); }
+  .grid { max-width: 1320px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 24px; align-items: start; }
+  .col { display: flex; flex-direction: column; gap: 10px; }
+  .tag { font: 700 11px/1.4 inherit; letter-spacing: .14em; text-transform: uppercase; color: #9aa4b2; }
+  .tag b { color: #2e7c8c; }
+  body.dark .tag b { color: #7fd6e8; }
+  .note { font-size: 12.5px; line-height: 1.45; color: #5d6673; margin: 0; }
+  body.dark .note { color: #98a0ab; }
+  .note code { font-size: 11.5px; }
+  .spacer { height: 10px; }
+  .hint-line { margin-top: 8px; }
+
+  /* ── Option A: segmented "profile" control ───────────────── */
+  .profile-pill {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    margin-top: 10px; padding: 3px; gap: 3px;
+    border-radius: 999px; background: var(--rtc-surface);
+    border: 1px solid var(--rtc-hairline);
+  }
+  .profile-pill button {
+    height: 32px; border: none; border-radius: 999px; background: transparent;
+    color: color-mix(in srgb, var(--rtc-text) 68%, transparent);
+    font: 600 12px/1 inherit; cursor: pointer;
+  }
+  .profile-pill button.active {
+    background: var(--rtc-soft); color: var(--rtc-accent-ink);
+    box-shadow: inset 0 0 0 1px var(--rtc-soft-line);
+  }
+
+  /* ── Option B: collapsed mode row ────────────────────────── */
+  .mode-summary {
+    display: flex; align-items: center; gap: 9px; width: 100%;
+    margin-top: 12px; height: 44px; padding: 0 14px;
+    border-radius: 14px; border: 1px solid var(--rtc-hairline);
+    background: var(--rtc-surface); color: var(--rtc-text);
+    font: 600 13.5px/1 inherit; cursor: pointer;
+  }
+  .mode-summary ha-icon { --mdc-icon-size: 19px; color: var(--rtc-accent-ink); }
+  .mode-summary .chev { margin-left: auto; color: var(--rtc-muted); --mdc-icon-size: 20px;
+    transition: transform .2s ease; }
+  .mode-summary[aria-expanded="true"] .chev { transform: rotate(180deg); }
+  .mode-summary .muted-part { color: var(--rtc-muted); font-weight: 500; }
+  .mode-panel { margin-top: 10px; }
+  .mode-panel[hidden] { display: none; }
+  .mode-panel .group-label { font: 700 10px/1 inherit; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--rtc-muted); margin: 12px 0 8px; }
+  .mode-panel .group-label:first-child { margin-top: 0; }
+  .profile-pill.inactive { opacity: .62; }
+  .card[data-off] .mode-panel { margin-top: 10px; }
+  .wrap > .mode-panel:only-child { padding-top: 4px; }
+  .mode-panel .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mode-panel .row + .row { margin-top: 10px; }
+
+</style>
+</head>
+<body>
+  <div class="mock-head">
+    <h1>Mode selector — two ways to show the six DP 3 modes</h1>
+    <button id="themeBtn">dark</button>
+  </div>
+  <div class="grid">
+    <section class="col">
+      <div class="tag">Option A · <b>group + profile</b></div>
+      
+      <div class="card" data-off>
+        <div class="ha-card theme-glass">
+          <div class="wrap">
+            
+      <div class="header">
+        <div>
+          <div class="kicker">Rowenta Eclipse 3in1</div>
+          <h1 class="title">Rowenta Sala</h1>
+          <div class="status"><span class="dot"></span><span>Off</span></div>
+        </div>
+        <div class="badge"><ha-icon icon="thermometer"></ha-icon>20.0 °C</div>
+      </div>
+            
+      <div class="hero">
+        <div class="dial-wrap">
+          <svg class="dial" viewBox="0 0 200 200" role="img" aria-label="Setpoint">
+            <defs>
+              <linearGradient id="rtc-grad-A" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="var(--rtc-accent)" />
+                <stop offset="100%" stop-color="var(--rtc-accent-2)" />
+              </linearGradient>
+            </defs>
+            <text class="scale-text" x="24" y="172" text-anchor="middle">7°</text>
+            <text class="scale-text" x="176" y="172" text-anchor="middle">35°</text>
+            <circle class="track" cx="100" cy="100" r="78" transform="rotate(135 100 100)"
+              stroke-dasharray="368 490"></circle>
+            <circle class="progress" cx="100" cy="100" r="78" transform="rotate(135 100 100)"
+              stroke-dasharray="210 490"></circle>
+            <circle class="tick " cx="57.6" cy="142.4" r="2.2"></circle><circle class="tick " cx="44.6" cy="77.0" r="2.2"></circle><circle class="tick " cx="100.0" cy="40.0" r="2.2"></circle><circle class="tick " cx="155.4" cy="77.0" r="2.2"></circle><circle class="tick " cx="142.4" cy="142.4" r="2.2"></circle>
+          </svg>
+          <div class="hub">
+            <div class="setpoint">23<span class="deg">°</span></div>
+            <div class="hub-label">Setpoint</div>
+          </div>
+        </div>
+      </div>
+            
+      <div class="power-row">
+        <button class="round step" aria-label="Setpoint −">−</button>
+        <button class="round power" aria-label="On / Off"><ha-icon icon="power"></ha-icon></button>
+        <button class="round step" aria-label="Setpoint +">+</button>
+      </div>
+            
+      <div class="modes">
+        <button class="mode active" aria-pressed="true"><ha-icon icon="fire"></ha-icon>Warm</button>
+        <button class="mode" aria-pressed="false"><ha-icon icon="snowflake"></ha-icon>Cool</button>
+      </div>
+      <div class="profile-pill" role="group" aria-label="Profile">
+        <button class="active">Manual</button>
+        <button>Comfort</button>
+        <button>Silent</button>
+      </div>
+            
+      <section class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Speed</span>
+          <span class="panel-value"><b>6</b> / 12</span>
+        </div>
+        <div class="segs disabled" role="slider" aria-valuenow="6" aria-valuemin="1" aria-valuemax="12" aria-disabled="true">
+          <div class="seg on " data-level="1"></div><div class="seg on " data-level="2"></div><div class="seg on " data-level="3"></div><div class="seg on " data-level="4"></div><div class="seg on " data-level="5"></div><div class="seg on here" data-level="6"></div><div class="seg  " data-level="7"></div><div class="seg  " data-level="8"></div><div class="seg  " data-level="9"></div><div class="seg  " data-level="10"></div><div class="seg  " data-level="11"></div><div class="seg  " data-level="12"></div>
+        </div>
+        <div class="ticks"><span>1</span><span>12</span></div>
+        <div class="hint-line">Speed is editable in Cool (manual) only</div>
+      </section>
+            
+      <section class="panel">
+        <div class="split">
+          <div>
+            <div class="stat-label">Air quality</div>
+            <div class="stat-value">6<small>µg/m³</small></div>
+            <div class="mini-row"><span class="pill good">Great</span></div>
+            <div class="mini-bar"><i style="width:94%"></i></div>
+          </div>
+          <div>
+            <div class="stat-label">Filter</div>
+            <div class="stat-value">1420<small>h left</small></div>
+            <div class="mini-row"><span class="tiny">used 80 h</span>
+              <button class="link-btn">Reset</button></div>
+            <div class="mini-bar filter-bar"><i style="width:94.7%"></i></div>
+          </div>
+        </div>
+      </section>
+          </div>
+        </div>
+      </div>
+      <p class="note">Warm / Cool stay as two tiles; the four automatic modes fold into one three-step
+        segmented control whose labels follow the group — Comfort · Silent when Warm, Smart · Sleep when
+        Cool. “Manual” is the only segment that unlocks the controls: the dial in Warm, the speed strip in Cool.</p>
+    </section>
+    <section class="col">
+      <div class="tag">Option B · <b>collapsed row</b></div>
+      
+      <div class="card" data-off>
+        <div class="ha-card theme-glass">
+          <div class="wrap">
+            
+      <div class="header">
+        <div>
+          <div class="kicker">Rowenta Eclipse 3in1</div>
+          <h1 class="title">Rowenta Sala</h1>
+          <div class="status"><span class="dot"></span><span>Off</span></div>
+        </div>
+        <div class="badge"><ha-icon icon="thermometer"></ha-icon>20.0 °C</div>
+      </div>
+            
+      <div class="hero">
+        <div class="dial-wrap">
+          <svg class="dial" viewBox="0 0 200 200" role="img" aria-label="Setpoint">
+            <defs>
+              <linearGradient id="rtc-grad-A" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="var(--rtc-accent)" />
+                <stop offset="100%" stop-color="var(--rtc-accent-2)" />
+              </linearGradient>
+            </defs>
+            <text class="scale-text" x="24" y="172" text-anchor="middle">7°</text>
+            <text class="scale-text" x="176" y="172" text-anchor="middle">35°</text>
+            <circle class="track" cx="100" cy="100" r="78" transform="rotate(135 100 100)"
+              stroke-dasharray="368 490"></circle>
+            <circle class="progress" cx="100" cy="100" r="78" transform="rotate(135 100 100)"
+              stroke-dasharray="210 490"></circle>
+            <circle class="tick " cx="57.6" cy="142.4" r="2.2"></circle><circle class="tick " cx="44.6" cy="77.0" r="2.2"></circle><circle class="tick " cx="100.0" cy="40.0" r="2.2"></circle><circle class="tick " cx="155.4" cy="77.0" r="2.2"></circle><circle class="tick " cx="142.4" cy="142.4" r="2.2"></circle>
+          </svg>
+          <div class="hub">
+            <div class="setpoint">23<span class="deg">°</span></div>
+            <div class="hub-label">Setpoint</div>
+          </div>
+        </div>
+      </div>
+            
+      <div class="power-row">
+        <button class="round step" aria-label="Setpoint −">−</button>
+        <button class="round power" aria-label="On / Off"><ha-icon icon="power"></ha-icon></button>
+        <button class="round step" aria-label="Setpoint +">+</button>
+      </div>
+            
+      <button class="mode-summary" aria-expanded="false">
+        <ha-icon icon="fire"></ha-icon>
+        <span>Warm <span class="muted-part">· Manual</span></span>
+        <ha-icon icon="chevron" class="chev"></ha-icon>
+      </button>
+      <div class="mode-panel" hidden>
+        <div class="group-label">Warm</div>
+        <div class="profile-pill">
+          <button class="active">Manual</button>
+          <button>Comfort</button>
+          <button>Silent</button>
+        </div>
+        <div class="group-label">Cool</div>
+        <div class="profile-pill inactive">
+          <button>Manual</button>
+          <button>Smart</button>
+          <button>Sleep</button>
+        </div>
+      </div>
+            
+      <section class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Speed</span>
+          <span class="panel-value"><b>6</b> / 12</span>
+        </div>
+        <div class="segs disabled" role="slider" aria-valuenow="6" aria-valuemin="1" aria-valuemax="12" aria-disabled="true">
+          <div class="seg on " data-level="1"></div><div class="seg on " data-level="2"></div><div class="seg on " data-level="3"></div><div class="seg on " data-level="4"></div><div class="seg on " data-level="5"></div><div class="seg on here" data-level="6"></div><div class="seg  " data-level="7"></div><div class="seg  " data-level="8"></div><div class="seg  " data-level="9"></div><div class="seg  " data-level="10"></div><div class="seg  " data-level="11"></div><div class="seg  " data-level="12"></div>
+        </div>
+        <div class="ticks"><span>1</span><span>12</span></div>
+        <div class="hint-line">Speed is editable in Cool (manual) only</div>
+      </section>
+            
+      <section class="panel">
+        <div class="split">
+          <div>
+            <div class="stat-label">Air quality</div>
+            <div class="stat-value">6<small>µg/m³</small></div>
+            <div class="mini-row"><span class="pill good">Great</span></div>
+            <div class="mini-bar"><i style="width:94%"></i></div>
+          </div>
+          <div>
+            <div class="stat-label">Filter</div>
+            <div class="stat-value">1420<small>h left</small></div>
+            <div class="mini-row"><span class="tiny">used 80 h</span>
+              <button class="link-btn">Reset</button></div>
+            <div class="mini-bar filter-bar"><i style="width:94.7%"></i></div>
+          </div>
+        </div>
+      </section>
+          </div>
+        </div>
+      </div>
+      <p class="note">One compact row shows the current mode; tapping it opens the six choices grouped
+        Warm / Cool. Nothing to scan when idle, one extra tap to change. (Click the row in this mockup.)</p>
+    </section>
+    <section class="col">
+      <div class="tag">Option B · <b>expanded</b></div>
+      
+      <div class="card" data-off>
+        <div class="ha-card theme-glass">
+          <div class="wrap">
+            
+      <div class="header">
+        <div>
+          <div class="kicker">Rowenta Eclipse 3in1</div>
+          <h1 class="title">Rowenta Sala</h1>
+          <div class="status"><span class="dot"></span><span>Off</span></div>
+        </div>
+        <div class="badge"><ha-icon icon="thermometer"></ha-icon>20.0 °C</div>
+      </div>
+            
+      <div class="hero">
+        <div class="dial-wrap">
+          <svg class="dial" viewBox="0 0 200 200" role="img" aria-label="Setpoint">
+            <defs>
+              <linearGradient id="rtc-grad-A" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="var(--rtc-accent)" />
+                <stop offset="100%" stop-color="var(--rtc-accent-2)" />
+              </linearGradient>
+            </defs>
+            <text class="scale-text" x="24" y="172" text-anchor="middle">7°</text>
+            <text class="scale-text" x="176" y="172" text-anchor="middle">35°</text>
+            <circle class="track" cx="100" cy="100" r="78" transform="rotate(135 100 100)"
+              stroke-dasharray="368 490"></circle>
+            <circle class="progress" cx="100" cy="100" r="78" transform="rotate(135 100 100)"
+              stroke-dasharray="210 490"></circle>
+            <circle class="tick " cx="57.6" cy="142.4" r="2.2"></circle><circle class="tick " cx="44.6" cy="77.0" r="2.2"></circle><circle class="tick " cx="100.0" cy="40.0" r="2.2"></circle><circle class="tick " cx="155.4" cy="77.0" r="2.2"></circle><circle class="tick " cx="142.4" cy="142.4" r="2.2"></circle>
+          </svg>
+          <div class="hub">
+            <div class="setpoint">23<span class="deg">°</span></div>
+            <div class="hub-label">Setpoint</div>
+          </div>
+        </div>
+      </div>
+            
+      <div class="power-row">
+        <button class="round step" aria-label="Setpoint −">−</button>
+        <button class="round power" aria-label="On / Off"><ha-icon icon="power"></ha-icon></button>
+        <button class="round step" aria-label="Setpoint +">+</button>
+      </div>
+            
+      <button class="mode-summary" aria-expanded="true">
+        <ha-icon icon="fire"></ha-icon>
+        <span>Warm <span class="muted-part">· Manual</span></span>
+        <ha-icon icon="chevron" class="chev"></ha-icon>
+      </button>
+      <div class="mode-panel" >
+        <div class="group-label">Warm</div>
+        <div class="profile-pill">
+          <button class="active">Manual</button>
+          <button>Comfort</button>
+          <button>Silent</button>
+        </div>
+        <div class="group-label">Cool</div>
+        <div class="profile-pill inactive">
+          <button>Manual</button>
+          <button>Smart</button>
+          <button>Sleep</button>
+        </div>
+      </div>
+            
+      <section class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Speed</span>
+          <span class="panel-value"><b>6</b> / 12</span>
+        </div>
+        <div class="segs disabled" role="slider" aria-valuenow="6" aria-valuemin="1" aria-valuemax="12" aria-disabled="true">
+          <div class="seg on " data-level="1"></div><div class="seg on " data-level="2"></div><div class="seg on " data-level="3"></div><div class="seg on " data-level="4"></div><div class="seg on " data-level="5"></div><div class="seg on here" data-level="6"></div><div class="seg  " data-level="7"></div><div class="seg  " data-level="8"></div><div class="seg  " data-level="9"></div><div class="seg  " data-level="10"></div><div class="seg  " data-level="11"></div><div class="seg  " data-level="12"></div>
+        </div>
+        <div class="ticks"><span>1</span><span>12</span></div>
+        <div class="hint-line">Speed is editable in Cool (manual) only</div>
+      </section>
+            
+      <section class="panel">
+        <div class="split">
+          <div>
+            <div class="stat-label">Air quality</div>
+            <div class="stat-value">6<small>µg/m³</small></div>
+            <div class="mini-row"><span class="pill good">Great</span></div>
+            <div class="mini-bar"><i style="width:94%"></i></div>
+          </div>
+          <div>
+            <div class="stat-label">Filter</div>
+            <div class="stat-value">1420<small>h left</small></div>
+            <div class="mini-row"><span class="tiny">used 80 h</span>
+              <button class="link-btn">Reset</button></div>
+            <div class="mini-bar filter-bar"><i style="width:94.7%"></i></div>
+          </div>
+        </div>
+      </section>
+          </div>
+        </div>
+      </div>
+      <p class="note">The expanded panel: two labelled segmented rows instead of six loose buttons.
+        The row that is not active stays dimmed.</p>
+    </section>
+  </div>
+  <script>
+  const ICON_PATHS = {"power": "M16.56 5.44l-1.45 1.45A5.969 5.969 0 0 1 18 12a6 6 0 1 1-12 0c0-2.1 1.1-3.96 2.76-5L7.32 5.49A8 8 0 1 0 16.56 5.44M13 3h-2v10h2V3z", "fire": "M17.66 11.2c-.23-.3-.51-.56-.77-.82-.67-.6-1.43-1.03-2.07-1.66C13.33 7.26 13 4.85 13.95 3c-.95.23-1.78.75-2.49 1.32-2.59 2.08-3.61 5.75-2.39 8.9.04.1.08.2.08.33 0 .22-.15.42-.35.5-.23.1-.47.04-.66-.12a.58.58 0 0 1-.14-.17c-1.13-1.43-1.31-3.48-.55-5.12C5.78 10 4.87 12.3 5 14.47c.06.5.12 1 .29 1.5.14.6.41 1.2.71 1.73 1.08 1.73 2.95 2.97 4.96 3.22 2.14.27 4.43-.12 6.07-1.6 1.83-1.66 2.47-4.32 1.53-6.6l-.13-.26c-.21-.46-.77-1.26-.77-1.26m-3.16 6.3c-.28.24-.74.5-1.1.6-1.12.4-2.24-.16-2.9-.82 1.19-.28 1.9-1.16 2.11-2.05.17-.8-.15-1.46-.28-2.23-.12-.74-.1-1.37.17-2.06.19.38.39.76.63 1.06.77 1 1.98 1.44 2.24 2.8.04.14.06.28.06.43.03.82-.33 1.72-.93 2.27z", "snowflake": "M20.79 13.5l-2.34 4.05h-2.12l1.09-1.89-1.15-2h4.52zm-3.71-6.9L19.5 4.5l1.5 2.6-2.42 4.2-2.1-.02 1.1-1.9-1.15-1.99 1.65-1.05zM12 2l2.25 3.89h-2.25v2.36L14 10.1V8.29h2.06l-1.15 2 1.15 2H12v2.36h2.25L12 18.5l-2.25-3.85H12V12.3H7.94l1.15-2-1.15-2H12v1.8l2-1.85V5.89H11.75L12 2zm-6.35 6.6h4.52l-1.15 2 1.09 1.89H8.03L5.69 8.44 7.2 5.5l1.5 2.6-1.05.5zm-.46 4.9l1.09 1.89L7.2 17.4l-1.5-2.6 2.4-4.2h2.1l-1.1 1.9 1.15 2H5.19z", "thermometer": "M15 13V5a3 3 0 0 0-6 0v8a5 5 0 1 0 6 0m-3-9a1 1 0 0 1 1 1v3h-2V5a1 1 0 0 1 1-1Z", "chevron": "M7.41 8.58L12 13.17l4.59-4.59L18 10l-6 6-6-6 1.41-1.42z", "auto": "M12.5 3A9.5 9.5 0 0 0 3 12.5 9.5 9.5 0 0 0 12.5 22a9.5 9.5 0 0 0 9.5-9.5A9.5 9.5 0 0 0 12.5 3m0 2c1.1 0 2.1.3 3 .8V8a2 2 0 0 1-2 2h-1v3.5c0 .6-.4 1-1 1H9v-2H7.5c-.6 0-1-.4-1-1V9.4c0-.3.1-.5.3-.7l1.4-1.4c.2-.2.4-.3.7-.3H12V5.2c.2 0 .4-.2.5-.2m-2 7.5h2v2h-2v-2m7.5-2.5c.4 0 .8.3 1 .7l.9 2.1c.1.3.1.6 0 .9l-1.3 3c-.2.5-.7.8-1.2.8h-2v-2h1.8l1-2.3-1-2.2h-1.8v-2h2.6z"};
+  class HAIcon extends HTMLElement {
+    constructor() { super(); this.attachShadow({ mode: "open" }); }
+    connectedCallback() {
+      const name = (this.getAttribute("icon") || "").toLowerCase();
+      const d = ICON_PATHS[name] || ICON_PATHS.fire;
+      this.shadowRoot.innerHTML = `<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block" fill="currentColor"><path d="${d}"/></svg>`;
+      this.style.display = "inline-flex"; this.style.width = "var(--mdc-icon-size, 20px)"; this.style.height = "var(--mdc-icon-size, 20px)";
+    }
+  }
+  if (!customElements.get("ha-icon")) customElements.define("ha-icon", HAIcon);
+</script>
+  <script>
+    document.getElementById("themeBtn").onclick = () => document.body.classList.toggle("dark");
+    document.querySelectorAll(".mode-summary").forEach((btn) => {
+      const panel = btn.nextElementSibling;
+      btn.onclick = () => {
+        const open = panel.hasAttribute("hidden");
+        panel.toggleAttribute("hidden", !open);
+        btn.setAttribute("aria-expanded", String(open));
+      };
+    });
+  </script>
+</body>
+</html>

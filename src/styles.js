@@ -358,39 +358,39 @@ export const styles = css`
     background: var(--rtc-soft);
   }
 
-  .auto-modes {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding-top: 10px;
+  .profile-pill {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+    margin-top: 10px;
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid var(--rtc-hairline);
+    background: var(--rtc-surface);
   }
 
-  .chip-btn {
-    flex: 1 1 calc(50% - 4px);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    height: 38px;
+  .profile-pill button {
+    height: 32px;
+    border: none;
     border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--rtc-text) 18%, transparent);
-    background: var(--rtc-surface);
-    color: color-mix(in srgb, var(--rtc-text) 70%, transparent);
+    background: transparent;
+    color: color-mix(in srgb, var(--rtc-text) 68%, transparent);
     font-family: inherit;
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
-    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   }
 
-  .chip-btn ha-icon {
-    --mdc-icon-size: 15px;
-  }
-
-  .chip-btn.active {
-    color: var(--rtc-accent-ink);
-    border-color: var(--rtc-soft-line);
+  .profile-pill button.active {
     background: var(--rtc-soft);
+    color: var(--rtc-accent-ink);
+    box-shadow: inset 0 0 0 1px var(--rtc-soft-line);
+  }
+
+  .profile-pill button:focus-visible {
+    outline: 2px solid var(--rtc-soft-line);
+    outline-offset: 1px;
   }
 
   .hint-line {
@@ -507,7 +507,7 @@ export const styles = css`
 
   .segs.disabled .seg.on,
   .segs.disabled .seg.on.here {
-    background: color-mix(in srgb, var(--rtc-text) 26%, transparent);
+    background: color-mix(in srgb, var(--rtc-text) 46%, transparent);
     box-shadow: none;
   }
 

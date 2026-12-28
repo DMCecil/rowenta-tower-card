@@ -515,33 +515,39 @@ class RowentaTowerCard extends LitElement {
     const hasModeEntity = Boolean(this._roles.mode);
     const canMode = hasModeEntity || (this._tuyaId && this._hasService('localtuya', 'set_dp'));
     if (!canMode) return nothing;
-    const auto = ['day_warm', 'night_warm', 'day_cool', 'night_cool'];
+    const group = modeKey.endsWith('_cool') ? 'cool' : 'warm';
+    const profile = modeKey.split('_')[0]; // manual | day | night
+    const profiles = [
+      ['manual', t.profile_manual],
+      ['day', t.modes[`day_${group}`]],
+      ['night', t.modes[`night_${group}`]],
+    ];
     return html`
       <div class="modes">
         <button
-          class="mode ${modeKey === 'manual_warm' ? 'active' : ''}"
-          aria-pressed=${modeKey === 'manual_warm' ? 'true' : 'false'}
-          @click=${() => this._setMode('manual_warm')}
+          class="mode ${group === 'warm' ? 'active' : ''}"
+          aria-pressed=${group === 'warm' ? 'true' : 'false'}
+          @click=${() => this._setMode(`${profile}_warm`)}
         >
           <ha-icon icon="mdi:fire"></ha-icon>${t.heat}
         </button>
         <button
-          class="mode ${modeKey === 'manual_cool' ? 'active' : ''}"
-          aria-pressed=${modeKey === 'manual_cool' ? 'true' : 'false'}
-          @click=${() => this._setMode('manual_cool')}
+          class="mode ${group === 'cool' ? 'active' : ''}"
+          aria-pressed=${group === 'cool' ? 'true' : 'false'}
+          @click=${() => this._setMode(`${profile}_cool`)}
         >
           <ha-icon icon="mdi:snowflake"></ha-icon>${t.cool}
         </button>
       </div>
       ${hasModeEntity
-        ? html`<div class="auto-modes">
-            ${auto.map(
-              (key) => html`<button
-                class="chip-btn ${modeKey === key ? 'active' : ''}"
-                aria-pressed=${modeKey === key ? 'true' : 'false'}
-                @click=${() => this._setMode(key)}
+        ? html`<div class="profile-pill" role="group" aria-label=${t.mode}>
+            ${profiles.map(
+              ([key, label]) => html`<button
+                class=${profile === key ? 'active' : ''}
+                aria-pressed=${profile === key ? 'true' : 'false'}
+                @click=${() => this._setMode(`${key}_${group}`)}
               >
-                <ha-icon icon=${key.endsWith('warm') ? 'mdi:fire' : 'mdi:snowflake'}></ha-icon>${t.modes[key]}
+                ${label}
               </button>`,
             )}
           </div>`
